@@ -12,7 +12,7 @@ const TEST_KEY_PREFIXES: [&str; 2] = ["sk_test_", "rk_test_"];
 
 pub struct StripeSettings {
     pub secret_key: SecretString,
-    pub webhook_secret: SecretString,
+    pub webhook_secret: Option<SecretString>,
     pub live_mode: bool,
     pub max_minor_units: i64,
     pub base_url: Option<String>,
@@ -20,7 +20,7 @@ pub struct StripeSettings {
 
 pub struct Stripe {
     pub(super) client: Client,
-    pub(super) webhook_secret: SecretString,
+    pub(super) webhook_secret: Option<SecretString>,
     pub(super) max_minor_units: i64,
     pub(super) http: reqwest::Client,
 }
@@ -28,6 +28,7 @@ pub struct Stripe {
 impl Stripe {
     pub fn new(settings: StripeSettings) -> Result<Self, PaymentError> {
         check_key_matches_mode(settings.secret_key.expose_secret(), settings.live_mode)?;
+        ensure_crypto_provider();
 
         let mut builder = ClientBuilder::new(settings.secret_key.expose_secret())
             .request_strategy(RequestStrategy::Once)
@@ -51,6 +52,13 @@ impl Stripe {
             http,
         })
     }
+}
+
+/// `rustls` panics at the first TLS client when several crypto providers are compiled in and
+/// none is the default. A binary linking `sqlx` and an exporter has several, so pick `ring`
+/// unless the application already chose.
+fn ensure_crypto_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
 fn check_key_matches_mode(key: &str, live_mode: bool) -> Result<(), PaymentError> {

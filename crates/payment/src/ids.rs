@@ -3,6 +3,18 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::error::PaymentError;
+
+const MAX_ID_LENGTH: usize = 255;
+
+fn is_well_formed(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= MAX_ID_LENGTH
+        && value
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || character == '_')
+}
+
 macro_rules! provider_id {
     ($name:ident) => {
         #[derive(
@@ -14,6 +26,15 @@ macro_rules! provider_id {
         impl $name {
             pub fn new(value: impl Into<String>) -> Self {
                 Self(value.into())
+            }
+
+            /// Builds an id received from outside. Letters, digits and `_` only, so the value
+            /// cannot change the path of a provider request.
+            pub fn parse(value: &str) -> Result<Self, PaymentError> {
+                if !is_well_formed(value) {
+                    return Err(PaymentError::NotFound(stringify!($name).to_owned()));
+                }
+                Ok(Self(value.to_owned()))
             }
 
             pub fn as_str(&self) -> &str {

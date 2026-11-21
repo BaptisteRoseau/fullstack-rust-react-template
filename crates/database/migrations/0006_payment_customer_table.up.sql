@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS payment_customer (
+    id UUID UNIQUE NOT NULL DEFAULT uuidv7(),
+    user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider_customer_id VARCHAR(256) UNIQUE NOT NULL,
+    PRIMARY KEY(id)
+);

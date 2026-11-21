@@ -18,6 +18,9 @@ pub(crate) enum ApiErrorId {
     NotFound,
     TooManyRequests,
     HeaderInvalidAsciiCharacters,
+    BadRequest,
+    PaymentProviderUnavailable,
+    ServiceUnavailable,
 }
 
 /// This is the standard API error returned by endpoints.
@@ -82,6 +85,33 @@ impl ApiErrorResponse {
     /// Template for not found responses
     fn not_found() -> Self {
         Self::new(ApiErrorId::NotFound, "Not found.", StatusCode::NOT_FOUND)
+    }
+
+    /// Template for a request the server cannot accept as it is
+    fn bad_request() -> Self {
+        Self::new(
+            ApiErrorId::BadRequest,
+            "The request was refused. Check it and try again.",
+            StatusCode::BAD_REQUEST,
+        )
+    }
+
+    /// Template for a failing payment provider
+    fn payment_provider_unavailable() -> Self {
+        Self::new(
+            ApiErrorId::PaymentProviderUnavailable,
+            "The payment provider could not answer. Try again later.",
+            StatusCode::BAD_GATEWAY,
+        )
+    }
+
+    /// Template for a feature that is not set up on this server
+    fn service_unavailable() -> Self {
+        Self::new(
+            ApiErrorId::ServiceUnavailable,
+            "This feature is not available on this server.",
+            StatusCode::SERVICE_UNAVAILABLE,
+        )
     }
 
     /// Template for rate-limited responses
@@ -159,6 +189,34 @@ impl From<CoreError> for ApiErrorResponse {
     fn from(val: CoreError) -> Self {
         match val {
             CoreError::NotFound(_) => ApiErrorResponse::not_found(),
+            CoreError::PaymentError(e) => e.into(),
+            _ => ApiErrorResponse::unexpected(),
+        }
+    }
+}
+
+impl From<payment::PaymentError> for ApiErrorResponse {
+    fn from(val: payment::PaymentError) -> Self {
+        use payment::PaymentError;
+        match val {
+            PaymentError::NotFound(_) => ApiErrorResponse::not_found(),
+            PaymentError::InvalidSignature
+            | PaymentError::StaleWebhook
+            | PaymentError::CardDeclined(_)
+            | PaymentError::AuthenticationRequired
+            | PaymentError::InvalidState(_)
+            | PaymentError::IdempotencyConflict
+            | PaymentError::NonPositiveAmount
+            | PaymentError::AmountTooLarge
+            | PaymentError::UnsupportedCurrency(_)
+            | PaymentError::InvalidMetadata(_)
+            | PaymentError::Money(_) => ApiErrorResponse::bad_request(),
+            PaymentError::Unavailable
+            | PaymentError::RateLimited(_)
+            | PaymentError::Provider(_) => {
+                ApiErrorResponse::payment_provider_unavailable()
+            }
+            PaymentError::Config(_) => ApiErrorResponse::service_unavailable(),
             _ => ApiErrorResponse::unexpected(),
         }
     }

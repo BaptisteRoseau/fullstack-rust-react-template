@@ -198,6 +198,31 @@ pub(crate) struct CliConfig {
     /// Deactivate the MCP server
     #[arg(long, env, default_value_t = false)]
     pub(crate) no_mcp: bool,
+
+    /* ===============
+    PAYMENT (STRIPE)
+    ================ */
+    /// Stripe secret or restricted API key. The default is a dummy that Stripe refuses
+    #[arg(long, env, default_value_t = DEFAULT_STRIPE_SECRET_KEY.to_string())]
+    pub(crate) stripe_secret_key: String,
+
+    /// Stripe webhook signing secret (whsec_...). Empty turns the payment notification
+    /// endpoint off
+    #[arg(long, env, default_value_t = DEFAULT_STRIPE_WEBHOOK_SECRET.to_string())]
+    pub(crate) stripe_webhook_secret: String,
+
+    /// Use Stripe in live mode. Requires a live key, and a test key requires this off
+    #[arg(long, env, default_value_t = DEFAULT_STRIPE_LIVE_MODE)]
+    pub(crate) stripe_live_mode: bool,
+
+    /// Base URL of a Stripe-compatible server, such as stripe-mock. Empty uses the real Stripe
+    /// API. Refused in live mode, so a live key never goes to another server
+    #[arg(long, env, default_value_t = DEFAULT_STRIPE_BASE_URL.to_string())]
+    pub(crate) stripe_base_url: String,
+
+    /// Largest amount, in the currency's minor units, a single payment may have
+    #[arg(long, env, default_value_t = DEFAULT_PAYMENT_MAX_MINOR_UNITS)]
+    pub(crate) payment_max_minor_units: i64,
 }
 
 impl CliConfig {

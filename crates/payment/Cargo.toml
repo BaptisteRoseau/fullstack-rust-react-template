@@ -14,6 +14,7 @@ stripe = [
     "dep:async-stripe-types",
     "dep:async-stripe-webhook",
     "dep:reqwest",
+    "dep:rustls",
 ]
 test-utils = ["dep:hmac", "dep:sha2", "dep:hex"]
 
@@ -30,6 +31,7 @@ chrono = { version = "0.4.45", features = ["serde"] }
 hex = { version = "0.4.3", optional = true }
 hmac = { version = "0.13.0", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"], optional = true }
 rusty-money = { version = "0.5.1", features = ["serde"] }
 secrecy = "0.10"
 serde = { version = "1", features = ["derive"] }

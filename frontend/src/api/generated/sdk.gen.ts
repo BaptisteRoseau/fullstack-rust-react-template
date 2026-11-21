@@ -10,6 +10,9 @@ import type {
 import { client } from './client.gen'
 import type {
     CallbackData,
+    CancelSubscriptionData,
+    CancelSubscriptionErrors,
+    CancelSubscriptionResponses,
     CreateApiKeyData,
     CreateApiKeyErrors,
     CreateApiKeyResponses,
@@ -21,6 +24,9 @@ import type {
     DeleteStoredFileResponses,
     DownloadData,
     DownloadErrors,
+    DownloadInvoicePdfData,
+    DownloadInvoicePdfErrors,
+    DownloadInvoicePdfResponses,
     DownloadResponses,
     GetApiKeyData,
     GetApiKeyErrors,
@@ -31,6 +37,15 @@ import type {
     ListApiKeysData,
     ListApiKeysErrors,
     ListApiKeysResponses,
+    ListCardsData,
+    ListCardsErrors,
+    ListCardsResponses,
+    ListInvoicesData,
+    ListInvoicesErrors,
+    ListInvoicesResponses,
+    ListSubscriptionsData,
+    ListSubscriptionsErrors,
+    ListSubscriptionsResponses,
     LoginData,
     LogoutData,
     LogoutResponses,
@@ -43,6 +58,18 @@ import type {
     RefreshErrors,
     RefreshResponses,
     RegisterData,
+    RemoveCardData,
+    RemoveCardErrors,
+    RemoveCardResponses,
+    SetDefaultCardData,
+    SetDefaultCardErrors,
+    SetDefaultCardResponses,
+    SetupCardData,
+    SetupCardErrors,
+    SetupCardResponses,
+    StripeWebhookData,
+    StripeWebhookErrors,
+    StripeWebhookResponses,
     UpdateMeData,
     UpdateMeErrors,
     UpdateMeResponses,
@@ -210,6 +237,138 @@ export const register = <ThrowOnError extends boolean = false>(
     (options?.client ?? client).get<unknown, unknown, ThrowOnError>({
         url: '/auth/register',
         ...options,
+    })
+
+/**
+ * List the saved cards of the logged in user.
+ */
+export const listCards = <ThrowOnError extends boolean = false>(
+    options?: Options<ListCardsData, ThrowOnError>,
+): RequestResult<ListCardsResponses, ListCardsErrors, ThrowOnError> =>
+    (options?.client ?? client).get<
+        ListCardsResponses,
+        ListCardsErrors,
+        ThrowOnError
+    >({ url: '/payment/cards', ...options })
+
+/**
+ * Start entering a new card. Returns the secret the browser hands to the payment provider,
+ * which collects the card itself: the card number never reaches this server.
+ */
+export const setupCard = <ThrowOnError extends boolean = false>(
+    options?: Options<SetupCardData, ThrowOnError>,
+): RequestResult<SetupCardResponses, SetupCardErrors, ThrowOnError> =>
+    (options?.client ?? client).post<
+        SetupCardResponses,
+        SetupCardErrors,
+        ThrowOnError
+    >({ url: '/payment/cards/setup', ...options })
+
+/**
+ * Remove a saved card.
+ */
+export const removeCard = <ThrowOnError extends boolean = false>(
+    options: Options<RemoveCardData, ThrowOnError>,
+): RequestResult<RemoveCardResponses, RemoveCardErrors, ThrowOnError> =>
+    (options.client ?? client).delete<
+        RemoveCardResponses,
+        RemoveCardErrors,
+        ThrowOnError
+    >({ url: '/payment/cards/{id}', ...options })
+
+/**
+ * Make a saved card the default one.
+ */
+export const setDefaultCard = <ThrowOnError extends boolean = false>(
+    options: Options<SetDefaultCardData, ThrowOnError>,
+): RequestResult<SetDefaultCardResponses, SetDefaultCardErrors, ThrowOnError> =>
+    (options.client ?? client).put<
+        SetDefaultCardResponses,
+        SetDefaultCardErrors,
+        ThrowOnError
+    >({ url: '/payment/cards/{id}/default', ...options })
+
+/**
+ * List the invoices of the logged in user, newest first.
+ */
+export const listInvoices = <ThrowOnError extends boolean = false>(
+    options?: Options<ListInvoicesData, ThrowOnError>,
+): RequestResult<ListInvoicesResponses, ListInvoicesErrors, ThrowOnError> =>
+    (options?.client ?? client).get<
+        ListInvoicesResponses,
+        ListInvoicesErrors,
+        ThrowOnError
+    >({ url: '/payment/invoices', ...options })
+
+/**
+ * Download the PDF of one invoice.
+ */
+export const downloadInvoicePdf = <ThrowOnError extends boolean = false>(
+    options: Options<DownloadInvoicePdfData, ThrowOnError>,
+): RequestResult<
+    DownloadInvoicePdfResponses,
+    DownloadInvoicePdfErrors,
+    ThrowOnError
+> =>
+    (options.client ?? client).get<
+        DownloadInvoicePdfResponses,
+        DownloadInvoicePdfErrors,
+        ThrowOnError
+    >({ url: '/payment/invoices/{id}/pdf', ...options })
+
+/**
+ * List the subscriptions of the logged in user.
+ */
+export const listSubscriptions = <ThrowOnError extends boolean = false>(
+    options?: Options<ListSubscriptionsData, ThrowOnError>,
+): RequestResult<
+    ListSubscriptionsResponses,
+    ListSubscriptionsErrors,
+    ThrowOnError
+> =>
+    (options?.client ?? client).get<
+        ListSubscriptionsResponses,
+        ListSubscriptionsErrors,
+        ThrowOnError
+    >({ url: '/payment/subscriptions', ...options })
+
+/**
+ * Stop a subscription at the end of the period already paid.
+ */
+export const cancelSubscription = <ThrowOnError extends boolean = false>(
+    options: Options<CancelSubscriptionData, ThrowOnError>,
+): RequestResult<
+    CancelSubscriptionResponses,
+    CancelSubscriptionErrors,
+    ThrowOnError
+> =>
+    (options.client ?? client).post<
+        CancelSubscriptionResponses,
+        CancelSubscriptionErrors,
+        ThrowOnError
+    >({ url: '/payment/subscriptions/{id}/cancel', ...options })
+
+/**
+ * Receive a notification from Stripe.
+ *
+ * Called by Stripe only. It needs no login: the signature in the `Stripe-Signature` header,
+ * made with the webhook secret, is the proof. Answers 200 once the notification is handled, and
+ * also when it was handled before, so Stripe stops sending it again.
+ */
+export const stripeWebhook = <ThrowOnError extends boolean = false>(
+    options: Options<StripeWebhookData, ThrowOnError>,
+): RequestResult<StripeWebhookResponses, StripeWebhookErrors, ThrowOnError> =>
+    (options.client ?? client).post<
+        StripeWebhookResponses,
+        StripeWebhookErrors,
+        ThrowOnError
+    >({
+        url: '/payment/webhooks/stripe',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers,
+        },
     })
 
 /**

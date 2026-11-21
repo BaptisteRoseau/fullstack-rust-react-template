@@ -17,7 +17,9 @@ the threat model are in [plans/payment](../../plans/payment/03-security.md).
 - [`types`](src/types) — the domain structs and enums. Public enums are `#[non_exhaustive]`.
 - [`money::Money`](src/money.rs) — an alias for `rusty_money::Money<'static, iso::Currency>`. There
   is no wrapper struct, so handlers use `rusty_money` directly.
-- [`ids`](src/ids.rs) — one typed id per provider object, and `IdempotencyKey`.
+- [`ids`](src/ids.rs) — one typed id per provider object, and `IdempotencyKey`. An id that comes
+  from outside, such as a URL path, must go through `parse`: it refuses any character that could
+  change the path of a provider request.
 - [`error::PaymentError`](src/error.rs) — the crate-wide error enum.
 
 ## Directory
@@ -59,10 +61,16 @@ Notes worth knowing before changing anything here:
   same key.
 - The invoice PDF is fetched only from an `https` host ending in `.stripe.com`, and only up to
   10 MiB.
+- `Stripe::new` installs `ring` as the process-wide `rustls` provider when none is set. A binary
+  that links `sqlx` and the Prometheus exporter has two providers, and `rustls` then panics at the
+  first TLS client.
 - Empty metadata is not sent. Stripe accepts it, but `stripe-mock` rejects it.
 
-**Not implemented.** The `config` crate has no Stripe settings and nothing in `backend` builds a
-`Stripe` yet.
+The webhook secret is optional. Without it `parse_event` answers `PaymentError::Config` to every
+event: an empty HMAC key would otherwise accept any forged one.
+
+`api` and `backend` use it: `backend` builds a `Stripe` from the `config` crate's Stripe settings
+and `api` serves it. See [crates/api](../api/README.md#payment-endpoints).
 
 ## Running
 
