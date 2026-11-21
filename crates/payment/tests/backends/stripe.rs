@@ -38,7 +38,7 @@ impl TestSuite for StripeMockFixture {
             .expect("failed to get the stripe-mock port");
         let gateway = Stripe::new(StripeSettings {
             secret_key: SecretString::from("sk_test_stripemockfixturekey123".to_owned()),
-            webhook_secret: SecretString::from(WEBHOOK_SECRET.to_owned()),
+            webhook_secret: Some(SecretString::from(WEBHOOK_SECRET.to_owned())),
             live_mode: false,
             max_minor_units: 1_000_000,
             base_url: Some(format!("http://127.0.0.1:{port}")),

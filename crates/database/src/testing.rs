@@ -8,9 +8,9 @@ use std::{cmp::Reverse, collections::HashMap};
 use async_trait::async_trait;
 use uuid::Uuid;
 
-use crate::database::{DatabaseApiKey, DatabaseUser};
+use crate::database::{DatabaseApiKey, DatabasePaymentCustomer, DatabaseUser};
 use crate::error::DatabaseError;
-use crate::models::{ApiKey, User, UserPatch};
+use crate::models::{ApiKey, PaymentCustomer, User, UserPatch};
 
 /// In-memory `Database` backed by plain `HashMap`s. Seed state through the
 /// public fields (e.g. `MockDatabase { api_keys_by_hash, ..Default::default() }`)
@@ -24,6 +24,7 @@ pub struct MockDatabase {
     pub users: HashMap<Uuid, User>,
     pub api_keys_by_id: HashMap<Uuid, ApiKey>,
     pub api_keys_by_hash: HashMap<String, ApiKey>,
+    pub payment_customers_by_user: HashMap<Uuid, PaymentCustomer>,
 }
 
 #[async_trait]
@@ -170,5 +171,57 @@ impl DatabaseApiKey for MockDatabase {
         };
         self.api_keys_by_hash.remove(&key.hash);
         Ok(true)
+    }
+}
+
+#[async_trait]
+impl DatabasePaymentCustomer for MockDatabase {
+    async fn create_payment_customer(
+        &mut self,
+        user_id: Uuid,
+        provider_customer_id: String,
+    ) -> Result<PaymentCustomer, Box<DatabaseError>> {
+        let provider_id_taken = self
+            .payment_customers_by_user
+            .values()
+            .any(|customer| customer.provider_customer_id == provider_customer_id);
+        if provider_id_taken || self.payment_customers_by_user.contains_key(&user_id) {
+            return Err(Box::new(DatabaseError::HashCollision));
+        }
+
+        let now = chrono::Utc::now();
+        let customer = PaymentCustomer {
+            id: Uuid::new_v4(),
+            user_id,
+            provider_customer_id,
+            created_at: now,
+            updated_at: now,
+        };
+        self.payment_customers_by_user
+            .insert(user_id, customer.clone());
+        Ok(customer)
+    }
+
+    async fn read_payment_customer_by_user(
+        &self,
+        user_id: Uuid,
+    ) -> Result<PaymentCustomer, Box<DatabaseError>> {
+        self.payment_customers_by_user
+            .get(&user_id)
+            .cloned()
+            .ok_or_else(|| Box::new(DatabaseError::NotFound(user_id.to_string())))
+    }
+
+    async fn read_payment_customer_by_provider_id(
+        &self,
+        provider_customer_id: &str,
+    ) -> Result<PaymentCustomer, Box<DatabaseError>> {
+        self.payment_customers_by_user
+            .values()
+            .find(|customer| customer.provider_customer_id == provider_customer_id)
+            .cloned()
+            .ok_or_else(|| {
+                Box::new(DatabaseError::NotFound(provider_customer_id.to_string()))
+            })
     }
 }

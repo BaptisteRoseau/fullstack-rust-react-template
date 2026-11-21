@@ -98,14 +98,14 @@ impl Webhooks for Stripe {
         payload: &[u8],
         signature_header: &str,
     ) -> Result<PaymentEvent, PaymentError> {
+        let secret = self.webhook_secret.as_ref().ok_or_else(|| {
+            PaymentError::Config("webhooks are not configured".to_owned())
+        })?;
         let body =
             std::str::from_utf8(payload).map_err(|_| PaymentError::InvalidSignature)?;
-        let event = Webhook::construct_event(
-            body,
-            signature_header,
-            self.webhook_secret.expose_secret(),
-        )
-        .map_err(map_webhook_error)?;
+        let event =
+            Webhook::construct_event(body, signature_header, secret.expose_secret())
+                .map_err(map_webhook_error)?;
         to_payment_event(
             EventId::new(event.id.as_str()),
             event.type_.as_str(),
@@ -113,3 +113,5 @@ impl Webhooks for Stripe {
         )
     }
 }
+
+test_utils::tests_file!("_tests/test_webhooks.rs");
