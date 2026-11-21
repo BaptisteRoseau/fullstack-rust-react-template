@@ -40,6 +40,7 @@ crates/
 ├── compressor/           # Image and blob compression, used by storage
 ├── rbac/                 # Roles, scopes and permission checks
 ├── mailer/               # Outgoing email
+├── payment/              # Payment provider interface (Stripe backend) — see payment/README.md
 ├── logging/              # Global tracing subscriber setup
 ├── binaries/             # The only crates allowed a main.rs
 ├── database_crud_derive/ # Derive macro writing CRUD queries for database models

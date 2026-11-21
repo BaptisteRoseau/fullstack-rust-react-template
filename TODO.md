@@ -226,7 +226,7 @@
 
 ### Payment Gateway
 
-- [ ] Create crate, write trait
+- [x] Create crate, write trait
 - [ ] Use Stripe integration (frontend embedding + backend IPN)
 
 ### Invoices & Payment User information and update
