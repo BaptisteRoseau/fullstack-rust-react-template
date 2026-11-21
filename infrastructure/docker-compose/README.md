@@ -8,7 +8,7 @@ They are imported by the root docker-compose.yml file to splin up the applicatio
 
 Each manifest file is defined in `<category>.docker-compose.yml`:
 
-- [base.docker-compose.yml](./base.docker-compose.yml): The services required to run the application.
+- [base.docker-compose.yml](./base.docker-compose.yml): The services required to run the application, and `stripe-mock`, which stands in for Stripe.
 - [monitoring.docker-compose.yml](./monitoring.docker-compose.yml): Prometheus, Grafana, ...
 - [debug.docker-compose.yml](./debug.docker-compose.yml): Hot reloading debug containers of the backend and frontend
 - [release.docker-compose.yml](./release.docker-compose.yml): Release builds of the backend and frontend
@@ -39,12 +39,28 @@ fills in.
 | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | `pgadmin`, `debug-services` profile only |
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | `grafana`, `debug-services` profile only |
 
+`STRIPE_MOCK_PORT` is the host port of `stripe-mock`. The backend reads `STRIPE_SECRET_KEY`,
+`STRIPE_WEBHOOK_SECRET` and `STRIPE_BASE_URL` from `.env.dev` as well, so a backend started on the
+host with `source .env && cargo run -p backend` pays against `stripe-mock`. The `backend-debug` and
+`backend-release` services override `STRIPE_BASE_URL` with the address `stripe-mock` has inside the
+compose network.
+
 Load them before running compose:
 
 ```bash
 source .env.dev
 docker compose up -d
 ```
+
+## stripe-mock
+
+`stripe-mock` serves the Stripe API from its OpenAPI spec, so the payment endpoints run end to end
+without a Stripe account. It keeps no state: it returns canned objects, whatever was created before.
+The API key it accepts must look like a test key, letters and digits only after `sk_test_`.
+
+One gap is known. The Stripe SDK requires a `plan` field on subscription items that `stripe-mock`
+does not return, so the subscription endpoints answer 502 against it. Test those against a Stripe
+test account.
 
 ## Verification
 

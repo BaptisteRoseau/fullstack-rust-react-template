@@ -124,6 +124,17 @@ services:
       - "${MAILHOG_PORT}:8025" # Web UI
     restart: on-failure
 
+  # Serves the Stripe API from its OpenAPI spec and keeps no state: enough to run the payment
+  # endpoints end to end without a Stripe account. Not a replacement for a real test account.
+  stripe-mock:
+    image: stripe/stripe-mock:v0.206.0
+    container_name: stripe_mock
+    networks:
+      - net
+    ports:
+      - "${STRIPE_MOCK_PORT}:12111"
+    restart: on-failure
+
 networks:
   net:
 
