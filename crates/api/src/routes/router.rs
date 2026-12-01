@@ -13,19 +13,6 @@ use crate::{
             __path_register, __path_update_me, callback, login, logout, me, refresh,
             register, update_me,
         },
-        payment_card::endpoints::{
-            __path_list_cards, __path_remove_card, __path_set_default_card,
-            __path_setup_card, list_cards, remove_card, set_default_card, setup_card,
-        },
-        payment_invoice::endpoints::{
-            __path_download_invoice_pdf, __path_list_invoices, download_invoice_pdf,
-            list_invoices,
-        },
-        payment_subscription::endpoints::{
-            __path_cancel_subscription, __path_list_subscriptions, cancel_subscription,
-            list_subscriptions,
-        },
-        payment_webhook::endpoints::{__path_stripe_webhook, stripe_webhook},
         ping::endpoints::{__path_ping, ping},
         storage::endpoints::{
             __path_delete_stored_file, __path_download, __path_upload,
@@ -37,7 +24,7 @@ use crate::{
 };
 use axum::{
     Router,
-    extract::{DefaultBodyLimit, Request},
+    extract::Request,
     middleware::{Next, from_fn_with_state},
     response::Response,
     routing::get,
@@ -50,8 +37,6 @@ use std::sync::Arc;
 use utoipa::openapi::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use utoipa_swagger_ui::SwaggerUi;
-
-const PAYMENT_WEBHOOK_MAX_BYTES: usize = 256 * 1024;
 
 // Bookmark this: https://docs.rs/axum/latest/axum/routing/struct.Router.html
 
@@ -72,16 +57,6 @@ pub(super) fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(create_api_key, list_api_keys))
         .routes(routes!(get_api_key))
         .routes(routes!(delete_api_key))
-        // Payment
-        .routes(routes!(setup_card))
-        .routes(routes!(list_cards))
-        .routes(routes!(set_default_card))
-        .routes(routes!(remove_card))
-        .routes(routes!(list_invoices))
-        .routes(routes!(download_invoice_pdf))
-        .routes(routes!(list_subscriptions))
-        .routes(routes!(cancel_subscription))
-        .merge(payment_webhook_routes())
         // Authentication
         .routes(routes!(login))
         .routes(routes!(register))
@@ -89,14 +64,6 @@ pub(super) fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(refresh))
         .routes(routes!(logout))
         .routes(routes!(me, update_me))
-}
-
-/// The payment notification route, with its own small body limit: a notification is a few
-/// kilobytes, and nobody is logged in to be held accountable for a larger one.
-fn payment_webhook_routes() -> OpenApiRouter<AppState> {
-    OpenApiRouter::<AppState>::new()
-        .routes(routes!(stripe_webhook))
-        .layer(DefaultBodyLimit::max(PAYMENT_WEBHOOK_MAX_BYTES))
 }
 
 /// Public routes that qre exposed to the world

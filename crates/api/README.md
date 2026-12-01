@@ -11,7 +11,7 @@ directly by handlers.
 
 - `AppState` ([app_state.rs](src/app_state.rs)) — the `Clone` struct injected into every
   handler via Axum's `State` extractor. Holds `Arc<RwLock<dyn Trait>>` for each service
-  (`Database`, `Storage`, `Cache`, `Authenticator`, `PaymentGateway`) plus `Arc<Config>`, so a handler never
+  (`Database`, `Storage`, `Cache`, `Authenticator`) plus `Arc<Config>`, so a handler never
   knows which backend is behind the trait.
 - `routes::public_routes` — builds the full `Router`, mounted at `/api`, with Swagger UI
   and the production middleware stack applied.
@@ -44,22 +44,6 @@ api/
 
 See [endpoints/README.md](src/endpoints/README.md) and
 [extractors/README.md](src/extractors/README.md) for those two directories.
-
-## Payment endpoints
-
-The `payment_card`, `payment_invoice` and `payment_subscription` groups serve the logged in user's
-cards, invoices and subscriptions under `/payment`. They do not create a payment or a
-subscription: the price of what a user buys belongs to `app_core`, never to a request body.
-
-`payment_webhook` receives the payment provider's notifications (IPN) on
-`POST /payment/webhooks/stripe`. It is the only endpoint with no login: the `Stripe-Signature`
-header is the proof, and `app_core` checks it. Two details are easy to break:
-
-- The handler takes the body as raw `Bytes`. The signature covers the exact bytes, so a `Json`
-  extractor would break every signature.
-- The route has its own 256 KiB body limit, set in [routes/router.rs](src/routes/router.rs).
-
-Without `STRIPE_WEBHOOK_SECRET` the endpoint answers 503 to everything.
 
 ## Routes
 

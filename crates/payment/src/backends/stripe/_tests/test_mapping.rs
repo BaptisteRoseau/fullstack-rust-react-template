@@ -24,34 +24,6 @@ fn respects_three_decimal_currencies() {
 }
 
 #[test]
-fn refuses_an_amount_above_the_ceiling() {
-    let amount = Money::from_minor(1_000_001, iso::USD);
-    let result = chargeable_minor_units(&amount, 1_000_000);
-    assert!(
-        matches!(result, Err(PaymentError::AmountTooLarge)),
-        "expected AmountTooLarge, got {result:?}"
-    );
-}
-
-#[test]
-fn accepts_an_amount_at_the_ceiling() {
-    let amount = Money::from_minor(1_000_000, iso::USD);
-    let minor_units = chargeable_minor_units(&amount, 1_000_000).expect("the ceiling itself is allowed");
-    assert_eq!(minor_units, 1_000_000, "got {minor_units}");
-}
-
-#[test]
-fn refuses_zero_and_negative_amounts() {
-    for minor_units in [0, -1] {
-        let result = chargeable_minor_units(&Money::from_minor(minor_units, iso::USD), 1_000_000);
-        assert!(
-            matches!(result, Err(PaymentError::NonPositiveAmount)),
-            "expected NonPositiveAmount for {minor_units}, got {result:?}"
-        );
-    }
-}
-
-#[test]
 fn names_known_card_brands() {
     assert_eq!(card_brand("visa"), CardBrand::Visa, "visa");
     assert_eq!(card_brand("amex"), CardBrand::Amex, "amex");

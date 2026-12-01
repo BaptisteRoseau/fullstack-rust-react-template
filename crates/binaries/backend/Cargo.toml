@@ -17,19 +17,3 @@ axum = { version = "0", features = ["http1", "http2"] }
 axum-macros = "0"
 axum-prometheus = { version = "*", features = ["metrics-exporter-prometheus"] }
 tracing = "0"
-payment = { version = "0.1.0", path = "../../payment", features = ["stripe"] }
-
-[dev-dependencies]
-payment = { path = "../../payment", features = ["test-utils"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "cookies"] }
-serde_json = "1"
-sqlx = { version = "0", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "migrate", "macros"] }
-test_trait = { path = "../../test_trait" }
-testcontainers = "0.27"
-testcontainers-modules = { version = "0.15", features = ["postgres", "redis"] }
-uuid = "1"
-
-[[test]]
-name = "e2e"
-path = "tests/e2e/main.rs"
-harness = false

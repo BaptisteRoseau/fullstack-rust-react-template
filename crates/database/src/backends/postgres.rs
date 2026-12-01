@@ -8,9 +8,9 @@ use uuid::Uuid;
 
 use crate::crud::{CrudError, CrudExecutor, CrudValue};
 #[warn(dead_code)]
-use crate::database::{DatabaseApiKey, DatabasePaymentCustomer, DatabaseUser};
+use crate::database::{DatabaseApiKey, DatabaseUser};
 use crate::error::DatabaseError;
-use crate::models::{ApiKey, PaymentCustomer, User, UserPatch};
+use crate::models::{ApiKey, User, UserPatch};
 use config::Config;
 use tracing::warn;
 
@@ -326,66 +326,5 @@ impl DatabaseApiKey for Postgres {
             .await
             .map_err(|e| Box::new(DatabaseError::Sqlx(e)))?;
         Ok(rows.rows_affected() == 1)
-    }
-}
-
-#[async_trait]
-impl DatabasePaymentCustomer for Postgres {
-    async fn create_payment_customer(
-        &mut self,
-        user_id: Uuid,
-        provider_customer_id: String,
-    ) -> Result<PaymentCustomer, Box<DatabaseError>> {
-        let result = sqlx::query_as::<_, PaymentCustomer>(
-            "INSERT INTO payment_customer (user_id, provider_customer_id) VALUES ($1, $2) RETURNING *",
-        )
-        .bind(user_id)
-        .bind(provider_customer_id)
-        .fetch_one(&self.pool)
-        .await;
-
-        match result {
-            Ok(customer) => Ok(customer),
-            Err(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => {
-                Err(Box::new(DatabaseError::HashCollision))
-            }
-            Err(e) => Err(Box::new(DatabaseError::Sqlx(e))),
-        }
-    }
-
-    async fn read_payment_customer_by_user(
-        &self,
-        user_id: Uuid,
-    ) -> Result<PaymentCustomer, Box<DatabaseError>> {
-        sqlx::query_as::<_, PaymentCustomer>(
-            "SELECT * FROM payment_customer WHERE user_id = $1",
-        )
-        .bind(user_id)
-        .fetch_one(&self.pool)
-        .await
-        .map_err(|e| match e {
-            sqlx::Error::RowNotFound => {
-                Box::new(DatabaseError::NotFound(user_id.to_string()))
-            }
-            other => Box::new(DatabaseError::Sqlx(other)),
-        })
-    }
-
-    async fn read_payment_customer_by_provider_id(
-        &self,
-        provider_customer_id: &str,
-    ) -> Result<PaymentCustomer, Box<DatabaseError>> {
-        sqlx::query_as::<_, PaymentCustomer>(
-            "SELECT * FROM payment_customer WHERE provider_customer_id = $1",
-        )
-        .bind(provider_customer_id)
-        .fetch_one(&self.pool)
-        .await
-        .map_err(|e| match e {
-            sqlx::Error::RowNotFound => {
-                Box::new(DatabaseError::NotFound(provider_customer_id.to_string()))
-            }
-            other => Box::new(DatabaseError::Sqlx(other)),
-        })
     }
 }

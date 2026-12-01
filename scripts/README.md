@@ -25,7 +25,6 @@ The git hooks are located in [git_hooks](./git_hooks). Run the [git_hooks/setup.
 Every `test_*.sh` script is used in the `pre-push` hook or can be used as a standalone to test the platform. For example:
 
 - Unit tests
-- End-to-end tests of the backend binary
 - Coverage
 - Dependencies CVEs
 - Licences compliance
@@ -45,14 +44,6 @@ splits that work across jobs with different triggers, so some scripts take a nar
 the default branch, filtered by globs in the syntax of GitLab's `rules:changes`, from the git
 root. It is the one script that does not move to the git root: its output is relative to the
 current directory.
-
-### End-to-end tests
-
-[`test_e2e.sh`](./test_e2e.sh) runs the `backend` binary against Postgres, Redis, Keycloak and
-stripe-mock containers. It needs a running Docker daemon, and Keycloak takes a few seconds to boot.
-It is also part of `test_units.sh`, which runs every test of the workspace. Arguments go to the
-test binary, so `./scripts/test_e2e.sh card_setup` runs one scenario. See
-[crates/binaries/backend/tests](../crates/binaries/backend/tests/README.md).
 
 ### CI images and release images
 

@@ -7,10 +7,9 @@ use std::net::{IpAddr, Ipv4Addr};
 
 use crate::config::{
     ApiConfig, AuthenticatorConfig, BindingConfig, Config, PostgresConfig, RedisConfig,
-    S3Config, StripeConfig,
+    S3Config,
 };
 use crate::defaults::*;
-use secrecy::SecretString;
 
 /// A fully populated [`Config`] with inert values, for tests that need a
 /// `Config` but only care about a few fields. Mutate the returned value as needed.
@@ -49,13 +48,6 @@ pub fn test_config() -> Config {
         prometheus: None,
         swagger: None,
         mcp: None,
-        stripe: StripeConfig {
-            secret_key: SecretString::from(DEFAULT_STRIPE_SECRET_KEY.to_owned()),
-            webhook_secret: None,
-            live_mode: DEFAULT_STRIPE_LIVE_MODE,
-            base_url: None,
-            max_minor_units: DEFAULT_PAYMENT_MAX_MINOR_UNITS,
-        },
         authenticator: AuthenticatorConfig {
             issuer_url: DEFAULT_AUTHENTICATOR_ISSUER_URL.to_string(),
             audiences: DEFAULT_AUTHENTICATOR_AUDIENCES
