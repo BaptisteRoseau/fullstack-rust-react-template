@@ -8,18 +8,6 @@ pub enum CoreError {
     Serialization(#[from] serde_json::Error),
     #[error(transparent)]
     AuthenticatorError(#[from] Box<authenticator::error::AuthenticatorError>),
-    #[error(transparent)]
-    PaymentError(payment::PaymentError),
-}
-
-impl From<payment::PaymentError> for CoreError {
-    /// A missing provider object is a missing object, whoever it belongs to.
-    fn from(error: payment::PaymentError) -> Self {
-        match error {
-            payment::PaymentError::NotFound(missing) => Self::NotFound(missing),
-            other => Self::PaymentError(other),
-        }
-    }
 }
 
 impl CoreError {

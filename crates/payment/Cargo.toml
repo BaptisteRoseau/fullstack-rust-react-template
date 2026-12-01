@@ -7,21 +7,26 @@ autotests = false
 [features]
 stripe = [
     "dep:async-stripe",
-    "dep:async-stripe-core",
     "dep:async-stripe-billing",
+    "dep:async-stripe-checkout",
+    "dep:async-stripe-core",
     "dep:async-stripe-payment",
     "dep:async-stripe-shared",
     "dep:async-stripe-types",
     "dep:async-stripe-webhook",
-    "dep:reqwest",
     "dep:rustls",
 ]
-test-utils = ["dep:hmac", "dep:sha2", "dep:hex"]
+paypal = ["dep:reqwest"]
+mollie = ["dep:reqwest"]
+adyen = ["dep:reqwest", "dep:hmac", "dep:sha2", "dep:hex"]
+paddle = ["dep:reqwest", "dep:hmac", "dep:sha2", "dep:hex"]
+systempay = ["dep:reqwest", "dep:hmac", "dep:sha2", "dep:hex"]
 
 [dependencies]
 async-stripe = { version = "=1.0.0-rc.10", default-features = false, features = ["rustls-ring", "rustls-tls-webpki-roots", "redact-generated-debug"], optional = true }
-async-stripe-billing = { version = "=1.0.0-rc.10", features = ["subscription", "invoice", "invoice_item"], optional = true }
-async-stripe-core = { version = "=1.0.0-rc.10", features = ["customer", "payment_intent", "setup_intent", "refund"], optional = true }
+async-stripe-billing = { version = "=1.0.0-rc.10", features = ["subscription"], optional = true }
+async-stripe-checkout = { version = "=1.0.0-rc.10", features = ["checkout_session"], optional = true }
+async-stripe-core = { version = "=1.0.0-rc.10", features = ["payment_intent", "refund"], optional = true }
 async-stripe-payment = { version = "=1.0.0-rc.10", features = ["payment_method"], optional = true }
 async-stripe-shared = { version = "=1.0.0-rc.10", optional = true }
 async-stripe-types = { version = "=1.0.0-rc.10", optional = true }
@@ -39,7 +44,6 @@ serde_json = "1"
 sha2 = { version = "0.11.1", optional = true }
 test_utils = { version = "0.1.0", path = "../test_utils" }
 thiserror = "2"
-tracing = "0"
 url = { version = "2", features = ["serde"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 
@@ -49,13 +53,37 @@ testcontainers = "0.27"
 tokio = { version = "1", features = ["rt", "macros", "time"] }
 
 [[test]]
-name = "in_memory"
-path = "tests/backends/in_memory.rs"
-harness = false
-required-features = ["test-utils"]
-
-[[test]]
 name = "stripe"
 path = "tests/backends/stripe.rs"
 harness = false
 required-features = ["stripe"]
+
+[[test]]
+name = "paypal"
+path = "tests/backends/paypal.rs"
+harness = false
+required-features = ["paypal"]
+
+[[test]]
+name = "adyen"
+path = "tests/backends/adyen.rs"
+harness = false
+required-features = ["adyen"]
+
+[[test]]
+name = "mollie"
+path = "tests/backends/mollie.rs"
+harness = false
+required-features = ["mollie"]
+
+[[test]]
+name = "paddle"
+path = "tests/backends/paddle.rs"
+harness = false
+required-features = ["paddle"]
+
+[[test]]
+name = "systempay"
+path = "tests/backends/systempay.rs"
+harness = false
+required-features = ["systempay"]

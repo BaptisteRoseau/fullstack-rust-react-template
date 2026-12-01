@@ -12,7 +12,6 @@ use axum::Router;
 use axum_prometheus::PrometheusMetricLayerBuilder;
 use config::Config;
 use database::backends::Postgres;
-use payment::backends::{Stripe, StripeSettings};
 use storage::backends::S3;
 use tokio::net::{TcpListener, ToSocketAddrs};
 use tokio::task::JoinHandle;
@@ -49,25 +48,11 @@ pub(crate) async fn run(config: Config) -> Result<(), anyhow::Error> {
         Keycloak::try_new(&config, Arc::clone(&cache), Arc::clone(&database)).await?;
     info!("Initialized Authenticator");
 
-    info!("Initializing Payment...");
-    let payment = Stripe::new(StripeSettings {
-        secret_key: config.stripe.secret_key.clone(),
-        webhook_secret: config.stripe.webhook_secret.clone(),
-        live_mode: config.stripe.live_mode,
-        max_minor_units: config.stripe.max_minor_units,
-        base_url: config.stripe.base_url.clone(),
-    })?;
-    if config.stripe.webhook_secret.is_none() {
-        warn!("No Stripe webhook secret is set: payment notifications are refused.");
-    }
-    info!("Initialized Payment");
-
     let state = AppState::new(
         database,
         storage,
         cache,
         Arc::new(RwLock::new(authenticator)),
-        Arc::new(RwLock::new(payment)),
         Arc::clone(&config),
     );
 

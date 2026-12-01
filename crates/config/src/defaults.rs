@@ -53,13 +53,3 @@ pub(crate) const DEFAULT_MCP_ALLOWED_HOSTS: &str = "localhost,127.0.0.1,::1";
 pub(crate) const DEFAULT_MCP_SERVER_NAME: &str = "backend";
 pub(crate) const DEFAULT_MCP_SERVER_INSTRUCTIONS: &str = "Tools exposed by the backend of this application. \
 Every tool answers from the application's own data; none of them reach the public internet.";
-
-// Stripe. The dummy key has the shape of a test key so the backend starts, and Stripe refuses it:
-// every payment call fails until a real key is set. Override it with STRIPE_SECRET_KEY.
-pub(crate) const DEFAULT_STRIPE_SECRET_KEY: &str = "sk_test_dummy_key_replace_me";
-// Empty on purpose: a known default would let anyone forge a payment notification.
-pub(crate) const DEFAULT_STRIPE_WEBHOOK_SECRET: &str = "";
-pub(crate) const DEFAULT_STRIPE_LIVE_MODE: bool = false;
-pub(crate) const DEFAULT_PAYMENT_MAX_MINOR_UNITS: i64 = 1_000_000;
-// Empty means the official Stripe API. Set it to a Stripe-compatible server, such as stripe-mock.
-pub(crate) const DEFAULT_STRIPE_BASE_URL: &str = "";

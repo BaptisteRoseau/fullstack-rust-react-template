@@ -1,10 +1,6 @@
 use super::router::api_router;
 use crate::endpoints::{
     api_key::endpoints::tag as api_key_tag, auth::endpoints::tag as auth_tag,
-    payment_card::endpoints::tag as payment_cards_tag,
-    payment_invoice::endpoints::tag as payment_invoices_tag,
-    payment_subscription::endpoints::tag as payment_subscriptions_tag,
-    payment_webhook::endpoints::tag as payment_webhooks_tag,
     ping::endpoints::tag as ping_tag, storage::endpoints::tag as storage_tag,
     user::endpoints::tag as user_tag,
 };
@@ -128,10 +124,6 @@ fn api_tags() -> Vec<utoipa::openapi::Tag> {
         user_tag(),
         storage_tag(),
         api_key_tag(),
-        payment_cards_tag(),
-        payment_invoices_tag(),
-        payment_subscriptions_tag(),
-        payment_webhooks_tag(),
         ping_tag(),
     ]
 }

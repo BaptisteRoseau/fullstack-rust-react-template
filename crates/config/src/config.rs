@@ -1,5 +1,4 @@
 use crate::error::ConfigParsingError;
-use secrecy::SecretString;
 use std::net::IpAddr;
 use tracing::warn;
 
@@ -97,22 +96,6 @@ pub struct McpConfig {
     pub server_instructions: String,
 }
 
-/// The payment provider settings.
-///
-/// The secret key always has a value: the default is a dummy the provider refuses, so a
-/// missing key shows up as failing payment calls and not as a missing feature. The webhook
-/// secret has no default, so the notification endpoint stays off until it is set.
-#[derive(Debug, Clone)]
-pub struct StripeConfig {
-    pub secret_key: SecretString,
-    pub webhook_secret: Option<SecretString>,
-    pub live_mode: bool,
-    /// A Stripe-compatible server to call instead of the real API.
-    pub base_url: Option<String>,
-    /// Largest amount, in minor units, a single payment may have.
-    pub max_minor_units: i64,
-}
-
 /// The main configuration.
 ///
 /// This struct is passed to the whole program to configure the server.
@@ -133,7 +116,6 @@ pub struct Config {
     pub swagger: Option<SwaggerConfig>,
     pub authenticator: AuthenticatorConfig,
     pub mcp: Option<McpConfig>,
-    pub stripe: StripeConfig,
 }
 
 /// Splits a comma-separated CLI value into its non-empty entries.
@@ -189,16 +171,6 @@ impl TryFrom<CliConfig> for Config {
             })
         };
 
-        let stripe = StripeConfig {
-            secret_key: SecretString::from(value.stripe_secret_key),
-            webhook_secret: Some(value.stripe_webhook_secret)
-                .filter(|secret| !secret.is_empty())
-                .map(SecretString::from),
-            live_mode: value.stripe_live_mode,
-            base_url: Some(value.stripe_base_url).filter(|url| !url.is_empty()),
-            max_minor_units: value.payment_max_minor_units,
-        };
-
         Ok(Self {
             debug: value.debug,
             log_json: value.log_json,
@@ -231,7 +203,6 @@ impl TryFrom<CliConfig> for Config {
             prometheus,
             swagger,
             mcp,
-            stripe,
             authenticator: AuthenticatorConfig {
                 issuer_url: value.authenticator_issuer_url,
                 audiences: split_list(&value.authenticator_audiences),
@@ -250,14 +221,6 @@ impl Config {
     /// if the server is in production mode.
     fn validate(cli_config: &CliConfig) -> Result<(), ConfigParsingError> {
         // Errors: Incompatible config, these return ConfigParsingError
-        if cli_config.stripe_live_mode
-            && cli_config.stripe_secret_key == DEFAULT_STRIPE_SECRET_KEY
-        {
-            return Err(ConfigParsingError::DummyStripeKeyInLiveMode);
-        }
-        if cli_config.stripe_live_mode && !cli_config.stripe_base_url.is_empty() {
-            return Err(ConfigParsingError::StripeBaseUrlInLiveMode);
-        }
 
         // Warnings: Ignored or deprecated configs
         if cli_config.no_prometheus
@@ -265,12 +228,6 @@ impl Config {
                 || cli_config.prometheus_port != DEFAULT_PROMETHEUS_PORT)
         {
             warn!("Ignoring Prometheus server configuration because it is deactivated.");
-        }
-
-        if cli_config.stripe_secret_key == DEFAULT_STRIPE_SECRET_KEY {
-            warn!(
-                "Stripe uses the dummy secret key: Stripe will refuse every payment call."
-            );
         }
 
         if cli_config.no_mcp && cli_config.mcp_path != DEFAULT_MCP_PATH {

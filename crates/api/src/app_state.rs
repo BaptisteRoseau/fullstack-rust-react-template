@@ -5,7 +5,6 @@ use axum::extract::FromRef;
 use cache::Cache;
 use config::Config;
 use database::Database;
-use payment::PaymentGateway;
 use storage::Storage;
 use tokio::sync::RwLock;
 
@@ -15,7 +14,6 @@ pub struct AppState {
     pub storage: Arc<RwLock<dyn Storage>>,
     pub cache: Arc<RwLock<dyn Cache>>,
     pub authenticator: Arc<RwLock<dyn Authenticator>>,
-    pub payment: Arc<RwLock<dyn PaymentGateway>>,
     pub config: Arc<Config>,
 }
 
@@ -25,7 +23,6 @@ impl AppState {
         storage: Arc<RwLock<dyn Storage>>,
         cache: Arc<RwLock<dyn Cache>>,
         authenticator: Arc<RwLock<dyn Authenticator>>,
-        payment: Arc<RwLock<dyn PaymentGateway>>,
         config: Arc<Config>,
     ) -> Self {
         Self {
@@ -33,7 +30,6 @@ impl AppState {
             storage,
             cache,
             authenticator,
-            payment,
             config,
         }
     }
@@ -60,12 +56,6 @@ impl FromRef<AppState> for Arc<RwLock<dyn Cache>> {
 impl FromRef<AppState> for Arc<RwLock<dyn Authenticator>> {
     fn from_ref(app_state: &AppState) -> Self {
         app_state.authenticator.clone()
-    }
-}
-
-impl FromRef<AppState> for Arc<RwLock<dyn PaymentGateway>> {
-    fn from_ref(app_state: &AppState) -> Self {
-        app_state.payment.clone()
     }
 }
 

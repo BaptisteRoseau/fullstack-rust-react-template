@@ -1,26 +1,21 @@
 # Payment
 
-The payment provider interface. One-time payments, subscriptions, saved cards, invoices and
-webhooks, behind one trait. See [crates/README.md](../README.md) for the service-crate shape this
-crate follows.
+The payment provider interface: hosted checkout, notifications, refunds, subscriptions to cancel,
+saved cards and past payments, behind one trait. See [crates/README.md](../README.md) for the
+service-crate shape this crate follows.
 
-Card numbers never reach the backend. The browser sends them to the provider, and this crate only
-holds provider tokens and display data (brand, last four digits, expiry). The security rules and
-the threat model are in [plans/payment](../../plans/payment/03-security.md).
+**No binary uses it yet.** The crate explores how small the trait can be while fitting many
+providers. Card numbers never reach the application: the buyer types them on the provider's page.
 
 ## Public surface
 
-- [`PaymentGateway`](src/payment.rs) — what `app_core` holds as `Arc<dyn PaymentGateway>`. It is
-  the six role traits below, joined.
-- [`traits`](src/traits) — `Customers`, `Payments`, `PaymentMethods`, `Subscriptions`, `Invoices`
-  and `Webhooks`. A caller that needs one role takes `&dyn Payments`, not the whole gateway.
-- [`types`](src/types) — the domain structs and enums. Public enums are `#[non_exhaustive]`.
-- [`money::Money`](src/money.rs) — an alias for `rusty_money::Money<'static, iso::Currency>`. There
-  is no wrapper struct, so handlers use `rusty_money` directly.
-- [`ids`](src/ids.rs) — one typed id per provider object, and `IdempotencyKey`. An id that comes
-  from outside, such as a URL path, must go through `parse`: it refuses any character that could
-  change the path of a provider request.
+- [`PaymentProvider`](src/payment.rs) — the trait.
+- [`types`](src/types) — what goes in and out of it. `PaymentRecord` is what an application stores.
+- [`money::Money`](src/money.rs) — an alias for `rusty_money::Money<'static, iso::Currency>`.
+- [`ids`](src/ids.rs) — one typed id per provider object. An id from outside goes through `parse`,
+  which refuses any character that could change the path of a provider request.
 - [`error::PaymentError`](src/error.rs) — the crate-wide error enum.
+- [`backends`](src/backends) — one directory per provider, each behind a feature of the same name.
 
 ## Directory
 
@@ -28,49 +23,64 @@ the threat model are in [plans/payment](../../plans/payment/03-security.md).
 payment/
 ├── src/
 │   ├── backends/
-│   │   └── stripe/   # the Stripe backend, behind the `stripe` feature
-│   ├── traits/       # one file per role trait
-│   ├── types/        # one file per domain
-│   └── testing.rs    # InMemoryPayments, behind the `test-utils` feature
-└── tests/            # see tests/README.md
+│   │   └── <provider>/
+│   │       ├── client.rs         # settings and authentication
+│   │       ├── provider.rs       # the trait implementation
+│   │       └── notifications.rs  # verifies and reads what the provider sends
+│   ├── support/                  # what backends share: amounts, ids, HTTP errors, signatures
+│   ├── types/                    # one file per domain
+│   └── payment.rs                # the trait
+└── tests/                        # see tests/README.md
 ```
 
 ## Conventions
 
-- **Every mutating method takes an `IdempotencyKey`**, with no default. A retried request then
-  cannot charge twice. Use `IdempotencyKey::from_operation` for a business action, such as paying
-  order 42.
-- **Amounts come from the caller's own price data**, never from a client request. The crate
-  checks the currency precision and a ceiling, not who decides the price.
-- **`parse_event` takes the raw body**, because the signature covers the exact bytes. Events carry
-  ids only: read the current state through the traits.
+- **An operation a provider cannot do answers `PaymentError::Unsupported`.** Never fake a result.
+- **The caller stores the history**, from `Notification` events. `get_payment` is for checking a
+  record again; `list_payments` does not work on every provider.
+- **The caller claims a notification body once** before `handle_notification`. Providers send it
+  again, and the call may capture money or start a subscription. SystemPay cannot detect the
+  repeat and **would start a second subscription**.
+- **A `CustomerId` comes from a `Checkout` or an event.** The application stores it and passes it
+  back, as providers create it at different moments.
+- **Check the owner first.** `remove_card`, `refund` and `cancel_subscription` act on any id of
+  the account.
 - **Secrets are `SecretString`** and never reach a log or an error message.
 
-## The Stripe backend
+## What each provider can do
 
-[`Stripe`](src/backends/stripe/client.rs) is built from a `StripeSettings`. It refuses a live key
-when `live_mode` is `false`, and the other way round.
+| Operation | Stripe | PayPal | Adyen | Mollie | Paddle | SystemPay |
+| --- | --- | --- | --- | --- | --- | --- |
+| One-time checkout | yes | yes | yes | yes | needs own page | yes |
+| Monthly checkout | yes | needs a plan | no | yes | needs own page | yes |
+| `get_payment` | yes | yes | no | yes | yes | yes |
+| `refund` | yes | yes | amount required | yes | reviewed first | yes |
+| `cancel_subscription` | yes | yes | no | yes | yes | yes |
+| `list_cards`, `remove_card` | yes | yes | yes | yes | yes | yes |
+| `list_payments` | yes | no | no | yes | yes | no |
+| Safe retry of a refund | yes | yes | yes | yes | no | no |
 
-It uses `async-stripe`, pinned to an exact release candidate. Stripe has no official Rust SDK, and
-the SDK fixes the Stripe API version it sends. Nothing outside `backends/stripe/` names a Stripe
-type.
+Support in this table means the backend implements it. Only Stripe ran against a server, and that
+server was a mock. **No other provider call has been run.**
 
-Notes worth knowing before changing anything here:
+## Notes per provider
 
-- `Stripe` does not retry. Every call carries an idempotency key, so the caller can retry with the
-  same key.
-- The invoice PDF is fetched only from an `https` host ending in `.stripe.com`, and only up to
-  10 MiB.
-- `Stripe::new` installs `ring` as the process-wide `rustls` provider when none is set. A binary
-  that links `sqlx` and the Prometheus exporter has two providers, and `rustls` then panics at the
-  first TLS client.
-- Empty metadata is not sent. Stripe accepts it, but `stripe-mock` rejects it.
+- **Stripe** uses `async-stripe`, pinned to one release candidate. A renewal payment carries no
+  subscription id and no reference.
+- **PayPal** takes the money when `CHECKOUT.ORDER.APPROVED` is handled. Without that notification
+  nothing is paid. Verifying a notification calls PayPal. Renewals arrive as the older "sale"
+  object, which `get_payment` and `refund` may not accept. Cards appear only if PayPal vaulting is
+  enabled, which no checkout here asks for.
+- **Adyen** has no subscription: a monthly offer needs the application to charge a stored card on
+  its own schedule. The endpoint must answer `[accepted]`.
+- **Mollie** notifications are unsigned and only name a payment, so the backend reads it back. The
+  first payment of a monthly checkout starts the subscription.
+- **Paddle** has no page of its own: its "default payment link" is a page of the application that
+  loads Paddle's script, and `return_url` is ignored.
+- **SystemPay** signs the notification inside the form body. The subscription is created when the
+  first payment is notified. Its error codes come from Lyra's plugins, not from the reference.
 
-The webhook secret is optional. Without it `parse_event` answers `PaymentError::Config` to every
-event: an empty HMAC key would otherwise accept any forged one.
-
-`api` and `backend` use it: `backend` builds a `Stripe` from the `config` crate's Stripe settings
-and `api` serves it. See [crates/api](../api/README.md#payment-endpoints).
+The API references are the `api-<provider>` skills; Stripe's is its SDK documentation.
 
 ## Running
 
@@ -86,3 +96,8 @@ cargo says nothing. The `stripe` binary needs a running Docker daemon.
 - [backend-trait-test](../../.claude/skills/backend-trait-test/SKILL.md)
 - [backend-feature-gating](../../.claude/skills/backend-feature-gating/SKILL.md)
 - [backend-unit-test-location](../../.claude/skills/backend-unit-test-location/SKILL.md)
+- [api-adyen](../../.claude/skills/api-adyen/SKILL.md)
+- [api-mollie](../../.claude/skills/api-mollie/SKILL.md)
+- [api-paddle](../../.claude/skills/api-paddle/SKILL.md)
+- [api-paypal](../../.claude/skills/api-paypal/SKILL.md)
+- [api-systempay](../../.claude/skills/api-systempay/SKILL.md)

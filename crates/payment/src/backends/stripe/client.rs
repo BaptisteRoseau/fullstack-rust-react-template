@@ -4,7 +4,6 @@ use secrecy::{ExposeSecret, SecretString};
 use stripe::{Client, ClientBuilder, IdempotencyKey, RequestStrategy};
 
 use crate::error::PaymentError;
-use crate::ids;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const LIVE_KEY_PREFIXES: [&str; 2] = ["sk_live_", "rk_live_"];
@@ -22,7 +21,6 @@ pub struct Stripe {
     pub(super) client: Client,
     pub(super) webhook_secret: Option<SecretString>,
     pub(super) max_minor_units: i64,
-    pub(super) http: reqwest::Client,
 }
 
 impl Stripe {
@@ -39,17 +37,11 @@ impl Stripe {
         let client = builder
             .build()
             .map_err(|error| PaymentError::Config(error.to_string()))?;
-        let http = reqwest::Client::builder()
-            .timeout(REQUEST_TIMEOUT)
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(|error| PaymentError::Config(error.to_string()))?;
 
         Ok(Self {
             client,
             webhook_secret: settings.webhook_secret,
             max_minor_units: settings.max_minor_units,
-            http,
         })
     }
 }
@@ -78,13 +70,7 @@ fn check_key_matches_mode(key: &str, live_mode: bool) -> Result<(), PaymentError
     Err(PaymentError::Config(reason))
 }
 
-pub(super) fn strategy(
-    key: &ids::IdempotencyKey,
-) -> Result<RequestStrategy, PaymentError> {
-    strategy_for(key.as_str())
-}
-
-pub(super) fn strategy_for(key: &str) -> Result<RequestStrategy, PaymentError> {
+pub(super) fn idempotent(key: String) -> Result<RequestStrategy, PaymentError> {
     let key = IdempotencyKey::new(key)
         .map_err(|error| PaymentError::Config(error.to_string()))?;
     Ok(RequestStrategy::Idempotent(key))

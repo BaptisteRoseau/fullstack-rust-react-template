@@ -1,10 +1,6 @@
 mod client;
-mod customers;
-mod invoices;
 mod mapping;
-mod payment_methods;
-mod payments;
-mod subscriptions;
-mod webhooks;
+mod notifications;
+mod provider;
 
 pub use client::{Stripe, StripeSettings};

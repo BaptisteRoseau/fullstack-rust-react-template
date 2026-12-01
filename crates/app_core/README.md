@@ -23,12 +23,6 @@ One module per domain concept, each a set of free functions rather than a struct
   `delete_api_key` also asks the `Authenticator` to forget the key's cached validation,
   after the row is gone. A validation that read the row just before the delete can still
   cache it afterwards, for at most 300s.
-- [`payment`](src/payment.rs) — a user's cards, invoices and subscriptions through the
-  `PaymentGateway`, and `handle_payment_event` for provider notifications. The user's customer at
-  the provider is created on first use and linked in the `payment_customer` table. A card,
-  invoice or subscription of someone else answers `CoreError::NotFound`, because the provider
-  trusts any id it is given. `handle_payment_event` remembers each event id for 72 hours in the
-  `Cache`, so a delivery the provider repeats is handled once.
 - [`error::CoreError`](src/error.rs) — the crate-wide error enum. See the error convention
   in [crates/README.md](../README.md).
 - [`models`](src/models.rs) — conversions from [database](../database) row structs to the
@@ -54,7 +48,6 @@ app_core/
 ├── src/
 │   ├── access.rs    # the access checks shared by every domain module
 │   ├── api_key.rs   # API key issuing, listing, reading and deleting
-│   ├── payment.rs   # cards, invoices, subscriptions and payment notifications
 │   ├── user.rs      # user registration and profile updates
 │   ├── models.rs    # database row -> shared model conversions
 │   ├── error.rs     # CoreError

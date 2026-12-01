@@ -1,75 +1,249 @@
-//! The `PaymentGateway` trait suite, split in two. [`contract`] holds what every backend
-//! must do, including one that only returns canned data. [`stateful`] holds what needs the
-//! backend to remember earlier calls.
+//! The `PaymentProvider` trait suite. [`suite`] asserts what a backend must refuse before it
+//! calls its provider, so it runs offline. [`calls`] needs a server that answers.
 
-pub mod agent;
-pub mod contract;
-pub mod stateful;
+use std::collections::BTreeMap;
 
-use payment::ids::{CustomerId, IdempotencyKey, PlanId};
+use payment::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
 use payment::money::{Money, iso};
-use payment::traits::Customers;
-use payment::types::{
-    Customer, Metadata, NewCustomer, NewInvoice, NewInvoiceLine, PaymentRequest,
-    SubscriptionRequest,
-};
+use payment::types::Page;
+use payment::types::{Billing, Buyer, CheckoutRequest, ProviderEvent, RawNotification};
+use payment::{PaymentError, PaymentProvider};
+use test_trait::{test_trait, test_trait_suite};
 use uuid::Uuid;
 
-pub fn key() -> IdempotencyKey {
-    IdempotencyKey::generate()
+/// Signs notifications the way the provider would.
+pub trait ProviderAgent: Send + Sync {
+    /// A signed notification of a kind the backend does not handle, when it can be forged.
+    fn unhandled_notification(&self) -> Option<(BTreeMap<String, String>, Vec<u8>)>;
 }
 
-pub fn usd(minor_units: i64) -> Money {
-    Money::from_minor(minor_units, iso::USD)
-}
+#[test_trait_suite]
+pub mod suite {
+    use super::*;
 
-pub async fn new_customer(gateway: &impl Customers) -> Customer {
-    let customer = NewCustomer {
-        email: format!("{}@example.test", Uuid::new_v4()),
-        name: Some("Test Customer".to_owned()),
-        metadata: Metadata::default(),
-    };
-    gateway
-        .create_customer(&customer, &key())
-        .await
-        .expect("create_customer failed")
-}
+    #[test_trait]
+    async fn names_itself(provider: &impl PaymentProvider) {
+        let name = provider.name();
+        assert!(!name.is_empty(), "expected a name, got {name:?}");
+    }
 
-pub fn payment_request(customer: &CustomerId, amount: Money) -> PaymentRequest {
-    PaymentRequest {
-        customer: customer.clone(),
-        amount,
-        payment_method: None,
-        description: None,
-        return_url: None,
-        metadata: Metadata::default(),
+    #[test_trait]
+    async fn refuses_a_free_checkout(provider: &impl PaymentProvider) {
+        let result = provider.start_checkout(&checkout(0)).await;
+        assert!(
+            matches!(result, Err(PaymentError::NonPositiveAmount)),
+            "expected NonPositiveAmount, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_a_checkout_above_the_maximum(provider: &impl PaymentProvider) {
+        let result = provider.start_checkout(&checkout(i64::MAX / 1000)).await;
+        assert!(
+            matches!(result, Err(PaymentError::AmountTooLarge)),
+            "expected AmountTooLarge, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_a_zero_refund(provider: &impl PaymentProvider) {
+        let zero = Money::from_minor(0, iso::EUR);
+        let result = provider
+            .refund(&PaymentId::new("payment"), Some(&zero), Uuid::new_v4())
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::NonPositiveAmount)),
+            "expected NonPositiveAmount, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_a_payment_id_that_changes_the_path(provider: &impl PaymentProvider) {
+        let result = provider.get_payment(&PaymentId::new("../customers")).await;
+        assert!(
+            matches!(
+                result,
+                Err(PaymentError::NotFound(_) | PaymentError::Unsupported(_))
+            ),
+            "expected a refusal, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_a_subscription_id_that_changes_the_path(
+        provider: &impl PaymentProvider,
+    ) {
+        let result = provider
+            .cancel_subscription(&SubscriptionId::new("../customers"))
+            .await;
+        assert!(
+            matches!(
+                result,
+                Err(PaymentError::NotFound(_) | PaymentError::Unsupported(_))
+            ),
+            "expected a refusal, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_a_card_id_that_changes_the_path(provider: &impl PaymentProvider) {
+        let result = provider
+            .remove_card(
+                &CustomerId::new("../customers"),
+                &PaymentMethodId::new("../cards"),
+            )
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::NotFound(_))),
+            "expected NotFound, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn lists_payments_or_says_it_cannot(provider: &impl PaymentProvider) {
+        let result = provider
+            .list_payments(&CustomerId::new("customer"), &Page::default())
+            .await;
+        assert!(
+            matches!(
+                result,
+                Ok(_) | Err(PaymentError::Unavailable | PaymentError::Unsupported(_))
+            ),
+            "expected a call or a refusal, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn rejects_an_unsigned_notification(provider: &impl PaymentProvider) {
+        let headers = BTreeMap::new();
+        let result = provider
+            .handle_notification(&RawNotification {
+                headers: &headers,
+                body: b"{}",
+            })
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::InvalidSignature)),
+            "expected InvalidSignature, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn accepts_a_signed_notification_it_does_not_handle(
+        provider: &impl PaymentProvider,
+        agent: &impl ProviderAgent,
+    ) {
+        let (headers, body) = agent
+            .unhandled_notification()
+            .expect("this backend cannot be sent a forged notification");
+        let result = provider
+            .handle_notification(&RawNotification {
+                headers: &headers,
+                body: &body,
+            })
+            .await;
+        assert!(
+            matches!(&result, Ok(notification) if matches!(notification.events.as_slice(), [ProviderEvent::Ignored { .. }])),
+            "expected one Ignored event, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn rejects_a_tampered_notification(
+        provider: &impl PaymentProvider,
+        agent: &impl ProviderAgent,
+    ) {
+        let (headers, mut body) = agent
+            .unhandled_notification()
+            .expect("this backend cannot be sent a forged notification");
+        let signed = body.windows(6).position(|window| window == b"SIGNED");
+        let position = signed.expect("the notification should hold SIGNED text");
+        body[position] = b'X';
+        let result = provider
+            .handle_notification(&RawNotification {
+                headers: &headers,
+                body: &body,
+            })
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::InvalidSignature)),
+            "expected InvalidSignature, got {result:?}"
+        );
     }
 }
 
-pub fn subscription_request(customer: &CustomerId, quantity: u32) -> SubscriptionRequest {
-    SubscriptionRequest {
-        customer: customer.clone(),
-        plan: PlanId::new("price_basic"),
-        quantity,
-        payment_method: None,
-        trial_days: None,
-        metadata: Metadata::default(),
+/// Calls a mock server, which keeps no state: only the success of each call is asserted.
+#[allow(dead_code)]
+#[test_trait_suite]
+pub mod calls {
+    use super::*;
+
+    #[test_trait]
+    async fn starts_a_one_time_checkout(provider: &impl PaymentProvider) {
+        let result = provider.start_checkout(&checkout(900)).await;
+        assert!(result.is_ok(), "start_checkout failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn starts_a_monthly_checkout(provider: &impl PaymentProvider) {
+        let request = CheckoutRequest {
+            billing: Billing::Monthly,
+            ..checkout(900)
+        };
+        let result = provider.start_checkout(&request).await;
+        assert!(result.is_ok(), "start_checkout failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn reads_a_payment(provider: &impl PaymentProvider) {
+        let result = provider.get_payment(&PaymentId::new("pi_any")).await;
+        assert!(result.is_ok(), "get_payment failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn refunds_a_payment(provider: &impl PaymentProvider) {
+        let result = provider
+            .refund(&PaymentId::new("pi_any"), None, Uuid::new_v4())
+            .await;
+        assert!(result.is_ok(), "refund failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn cancels_a_subscription(provider: &impl PaymentProvider) {
+        let result = provider
+            .cancel_subscription(&SubscriptionId::new("sub_any"))
+            .await;
+        assert!(result.is_ok(), "cancel_subscription failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn lists_cards(provider: &impl PaymentProvider) {
+        let result = provider.list_cards(&CustomerId::new("cus_any")).await;
+        assert!(result.is_ok(), "list_cards failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn lists_payments(provider: &impl PaymentProvider) {
+        let result = provider
+            .list_payments(&CustomerId::new("cus_any"), &Page::default())
+            .await;
+        assert!(result.is_ok(), "list_payments failed: {result:?}");
     }
 }
 
-pub fn invoice_line(minor_units: i64, quantity: u32) -> NewInvoiceLine {
-    NewInvoiceLine {
-        description: "Consulting".to_owned(),
-        amount: usd(minor_units),
-        quantity,
-    }
-}
-
-pub fn invoice_request(customer: &CustomerId, lines: Vec<NewInvoiceLine>) -> NewInvoice {
-    NewInvoice {
-        customer: customer.clone(),
-        lines,
-        due_in_days: Some(14),
-        metadata: Metadata::default(),
+fn checkout(minor_units: i64) -> CheckoutRequest {
+    CheckoutRequest {
+        reference: Uuid::new_v4(),
+        amount: Money::from_minor(minor_units, iso::EUR),
+        billing: Billing::Once,
+        description: "Pro".to_owned(),
+        buyer: Buyer {
+            reference: Uuid::new_v4(),
+            email: "buyer@example.test".to_owned(),
+            customer: None,
+        },
+        return_url: "https://app.example.test/back"
+            .parse()
+            .expect("the URL should parse"),
     }
 }

@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
@@ -8,7 +7,7 @@ use stripe_types::Currency as StripeCurrency;
 
 use crate::error::{DeclineCode, PaymentError, sanitize_provider_message};
 use crate::money::{Money, iso};
-use crate::types::{CardBrand, Metadata};
+use crate::types::CardBrand;
 
 pub fn currency_to_stripe(
     currency: &iso::Currency,
@@ -28,44 +27,8 @@ pub fn money_from_stripe(
     Ok(Money::try_from_minor(minor_units, iso_currency)?)
 }
 
-pub fn chargeable_minor_units(
-    amount: &Money,
-    max_minor_units: i64,
-) -> Result<i64, PaymentError> {
-    if !amount.is_positive() {
-        return Err(PaymentError::NonPositiveAmount);
-    }
-    let minor_units = amount.try_to_minor_units()?;
-    if minor_units > max_minor_units {
-        return Err(PaymentError::AmountTooLarge);
-    }
-    Ok(minor_units)
-}
-
 pub fn timestamp(seconds: i64) -> DateTime<Utc> {
     DateTime::from_timestamp(seconds, 0).unwrap_or_default()
-}
-
-pub fn metadata_to_stripe(metadata: &Metadata) -> Option<HashMap<String, String>> {
-    if metadata.entries().is_empty() {
-        return None;
-    }
-    Some(
-        metadata
-            .entries()
-            .iter()
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect(),
-    )
-}
-
-pub fn metadata_from_stripe(metadata: Option<&HashMap<String, String>>) -> Metadata {
-    let entries = metadata.map(|map| {
-        map.iter()
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect()
-    });
-    Metadata::new(entries.unwrap_or_default()).unwrap_or_default()
 }
 
 pub fn card_brand(brand: &str) -> CardBrand {
@@ -97,14 +60,6 @@ pub fn map_error(error: StripeError) -> PaymentError {
             );
             match (&api_error.type_, &api_error.code, status) {
                 (_, _, 429) => PaymentError::RateLimited(None),
-                (ApiErrorsType::IdempotencyError, _, _) => {
-                    PaymentError::IdempotencyConflict
-                }
-                (
-                    ApiErrorsType::CardError,
-                    Some(ApiErrorsCode::AuthenticationRequired),
-                    _,
-                ) => PaymentError::AuthenticationRequired,
                 (ApiErrorsType::CardError, _, _) => PaymentError::CardDeclined(
                     decline_code(api_error.decline_code.as_deref()),
                 ),

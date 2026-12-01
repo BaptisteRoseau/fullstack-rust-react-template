@@ -10,7 +10,6 @@ binaries/
     ├── src/
     │   ├── main.rs      # parses Config, calls program::run, sets the process exit code
     │   └── program.rs   # the startup sequence: build the backends, serve
-    ├── tests/           # end-to-end tests of the binary — see backend/tests/README.md
     └── Cargo.toml
 ```
 

@@ -13,16 +13,12 @@ pub enum PaymentError {
     AmountTooLarge,
     #[error("Unsupported currency: {0}")]
     UnsupportedCurrency(String),
-    #[error("Invalid metadata: {0}")]
-    InvalidMetadata(String),
+    #[error("The provider does not support this: {0}")]
+    Unsupported(&'static str),
     #[error("Not found: {0}")]
     NotFound(String),
     #[error("Card declined: {0:?}")]
     CardDeclined(DeclineCode),
-    #[error("Authentication required")]
-    AuthenticationRequired,
-    #[error("Idempotency key reused with different parameters")]
-    IdempotencyConflict,
     #[error("Invalid webhook signature")]
     InvalidSignature,
     #[error("Webhook timestamp outside the tolerance")]

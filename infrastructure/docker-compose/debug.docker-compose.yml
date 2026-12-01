@@ -33,7 +33,6 @@ services:
       DATABASE_NAME: ${POSTGRES_DATABASE}
       DATABASE_USER: ${POSTGRES_READWRITE_USER}
       DATABASE_PASSWORD: ${POSTGRES_READWRITE_PASSWORD}
-      STRIPE_BASE_URL: http://stripe-mock:12111
     networks:
       - net
     ports:

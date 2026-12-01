@@ -1,4 +1,3 @@
-use super::ClientSecret;
 use crate::ids::PaymentMethodId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,17 +18,4 @@ pub struct SavedCard {
     pub last4: String,
     pub expiry_month: u8,
     pub expiry_year: u16,
-    pub is_default: bool,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct CardUpdate {
-    pub expiry_month: Option<u8>,
-    pub expiry_year: Option<u16>,
-    pub billing_name: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct SetupSession {
-    pub client_secret: ClientSecret,
 }
