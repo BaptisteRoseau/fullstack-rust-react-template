@@ -1,0 +1,7 @@
+# CountryCode
+
+```jsonc
+{
+  // empty object
+}
+```

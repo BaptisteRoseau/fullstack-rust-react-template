@@ -1,0 +1,16 @@
+# payment-details-seller-protection-response
+
+Indicates to what extent the payment is eligible for PayPal's Seller Protection.
+Only available for PayPal payments, and if the information is made available by
+PayPal.
+
+## Extensions
+
+| Extension | Value |
+| --- | --- |
+| `methodSpecific` | `true` |
+| `speakeasy-unknown-values` | `allow` |
+
+```jsonc
+"ELIGIBLE"  // array[string, null], enum: "ELIGIBLE", "PARTIALLY_ELIGIBLE", "NOT_ELIGIBLE", "Eligible", "Ineligible", "Partially Eligible - INR Only", "Partially Eligible - Unauth Only", "Partially Eligible", "None", "Active", "Fraud Control - Unauth Premium Eligible", Indicates to what extent the payment is eligible for PayPal's Seller Protection. Only available for PayPal payments, and if the information is made available by PayPal.
+```

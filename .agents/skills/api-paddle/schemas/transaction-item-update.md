@@ -1,0 +1,7 @@
+# TransactionItemUpdate
+
+```jsonc
+{
+  // empty object
+}
+```
