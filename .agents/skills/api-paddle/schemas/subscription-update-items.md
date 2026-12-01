@@ -1,0 +1,7 @@
+# SubscriptionUpdateItems
+
+```jsonc
+{
+  // empty object
+}
+```
