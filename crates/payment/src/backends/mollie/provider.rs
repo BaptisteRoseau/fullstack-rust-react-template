@@ -9,15 +9,16 @@ use uuid::Uuid;
 
 use super::client::Mollie;
 use crate::error::PaymentError;
-use crate::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
+use crate::ids::{CustomerId, PaymentId, PaymentMethodId};
 use crate::money::Money;
 use crate::payment::PaymentProvider;
+use crate::subscriptions::Subscriptions;
 use crate::support::{
     chargeable_minor_units, composite_subscription, from_decimal, read_json, segment,
-    split_subscription, to_decimal,
+    to_decimal,
 };
 use crate::types::{
-    Billing, Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord,
+    Buyer, Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord,
     PaymentState, RawNotification,
 };
 use crate::types::{CardBrand, Page, SavedCard};
@@ -155,7 +156,59 @@ fn to_card(mandate: Mandate) -> Option<SavedCard> {
     })
 }
 
+/// The payment a checkout starts with, whether or not renewals follow.
+pub(super) struct FirstPayment<'a> {
+    pub amount: &'a Money,
+    pub description: &'a str,
+    pub reference: Uuid,
+    pub buyer: &'a Buyer,
+    pub return_url: &'a Url,
+    pub recurring: bool,
+}
+
 impl Mollie {
+    pub(super) async fn open(
+        &self,
+        first: FirstPayment<'_>,
+    ) -> Result<Checkout, PaymentError> {
+        let minor_units = chargeable_minor_units(first.amount, self.max_minor_units)?;
+        let customer = self.customer_for(first.buyer).await?;
+        let (sequence, billing) = if first.recurring {
+            ("first", "monthly")
+        } else {
+            ("oneoff", "once")
+        };
+        let body = json!({
+            "amount": {
+                "value": to_decimal(minor_units, first.amount),
+                "currency": first.amount.currency().iso_alpha_code,
+            },
+            "description": first.description,
+            "redirectUrl": first.return_url,
+            "webhookUrl": self.notification_url,
+            "customerId": customer.as_str(),
+            "sequenceType": sequence,
+            "metadata": {"reference": first.reference, "billing": billing},
+        });
+        let payment: RemotePayment = read_json(
+            self.request(Method::POST, "payments")
+                .header(IDEMPOTENCY_HEADER, first.reference.to_string())
+                .json_body(&body),
+        )
+        .await?;
+        let url = payment
+            .links
+            .and_then(|links| links.checkout)
+            .ok_or_else(|| {
+                PaymentError::Provider("the payment has no checkout page".to_owned())
+            })?;
+        Ok(Checkout {
+            url: url.href,
+            payment: Some(PaymentId::new(payment.id)),
+            customer: Some(customer),
+        })
+    }
+
     pub(super) async fn read_payment(
         &self,
         id: &str,
@@ -164,20 +217,14 @@ impl Mollie {
         read_json(self.request(Method::GET, &path)).await
     }
 
-    async fn customer_for(
-        &self,
-        request: &CheckoutRequest,
-    ) -> Result<CustomerId, PaymentError> {
-        if let Some(customer) = &request.buyer.customer {
+    async fn customer_for(&self, buyer: &Buyer) -> Result<CustomerId, PaymentError> {
+        if let Some(customer) = &buyer.customer {
             return Ok(customer.clone());
         }
         let created: Created = read_json(
             self.request(Method::POST, "customers")
-                .header(
-                    IDEMPOTENCY_HEADER,
-                    format!("customer-{}", request.buyer.reference),
-                )
-                .json_body(&json!({"email": request.buyer.email})),
+                .header(IDEMPOTENCY_HEADER, format!("customer-{}", buyer.reference))
+                .json_body(&json!({"email": buyer.email})),
         )
         .await?;
         Ok(CustomerId::new(created.id))
@@ -202,45 +249,23 @@ impl PaymentProvider for Mollie {
         "mollie"
     }
 
+    fn subscriptions(&self) -> Option<&dyn Subscriptions> {
+        Some(self)
+    }
+
     async fn start_checkout(
         &self,
         request: &CheckoutRequest,
     ) -> Result<Checkout, PaymentError> {
-        let minor_units = chargeable_minor_units(&request.amount, self.max_minor_units)?;
-        let customer = self.customer_for(request).await?;
-        let (sequence, billing) = match request.billing {
-            Billing::Once => ("oneoff", "once"),
-            Billing::Monthly => ("first", "monthly"),
-        };
-        let body = json!({
-            "amount": {
-                "value": to_decimal(minor_units, &request.amount),
-                "currency": request.amount.currency().iso_alpha_code,
-            },
-            "description": request.description,
-            "redirectUrl": request.return_url,
-            "webhookUrl": self.notification_url,
-            "customerId": customer.as_str(),
-            "sequenceType": sequence,
-            "metadata": {"reference": request.reference, "billing": billing},
-        });
-        let payment: RemotePayment = read_json(
-            self.request(Method::POST, "payments")
-                .header(IDEMPOTENCY_HEADER, request.reference.to_string())
-                .json_body(&body),
-        )
-        .await?;
-        let url = payment
-            .links
-            .and_then(|links| links.checkout)
-            .ok_or_else(|| {
-                PaymentError::Provider("the payment has no checkout page".to_owned())
-            })?;
-        Ok(Checkout {
-            url: url.href,
-            payment: Some(PaymentId::new(payment.id)),
-            customer: Some(customer),
+        self.open(FirstPayment {
+            amount: &request.amount,
+            description: &request.description,
+            reference: request.reference,
+            buyer: &request.buyer,
+            return_url: &request.return_url,
+            recurring: false,
         })
+        .await
     }
 
     async fn handle_notification(
@@ -289,13 +314,6 @@ impl PaymentProvider for Mollie {
                 .json_body(&json!({"amount": value, "description": "Refund"})),
         )
         .await?;
-        Ok(())
-    }
-
-    async fn cancel_subscription(&self, id: &SubscriptionId) -> Result<(), PaymentError> {
-        let (customer, subscription) = split_subscription(id)?;
-        let path = format!("customers/{customer}/subscriptions/{subscription}");
-        let _: Value = read_json(self.request(Method::DELETE, &path)).await?;
         Ok(())
     }
 

@@ -1,15 +1,17 @@
 # Payment
 
-The payment provider interface: hosted checkout, notifications, refunds, subscriptions to cancel,
-saved cards and past payments, behind one trait. See [crates/README.md](../README.md) for the
-service-crate shape this crate follows.
+The payment provider interface: hosted checkout, notifications, refunds, saved cards, past payments
+and monthly subscriptions. See [crates/README.md](../README.md) for the service-crate shape this
+crate follows.
 
 **No binary uses it yet.** The crate explores how small the trait can be while fitting many
 providers. Card numbers never reach the application: the buyer types them on the provider's page.
 
 ## Public surface
 
-- [`PaymentProvider`](src/payment.rs) — the trait.
+- [`PaymentProvider`](src/payment.rs) — the trait every provider implements.
+- [`Subscriptions`](src/subscriptions.rs) — start, read and cancel a monthly subscription.
+  `PaymentProvider::subscriptions` answers `None` when the provider has none.
 - [`types`](src/types) — what goes in and out of it. `PaymentRecord` is what an application stores.
 - [`money::Money`](src/money.rs) — an alias for `rusty_money::Money<'static, iso::Currency>`.
 - [`ids`](src/ids.rs) — one typed id per provider object. An id from outside goes through `parse`,
@@ -25,11 +27,13 @@ payment/
 │   ├── backends/
 │   │   └── <provider>/
 │   │       ├── client.rs         # settings and authentication
-│   │       ├── provider.rs       # the trait implementation
+│   │       ├── provider.rs       # the `PaymentProvider` implementation
+│   │       ├── subscriptions.rs  # the `Subscriptions` implementation, when there is one
 │   │       └── notifications.rs  # verifies and reads what the provider sends
 │   ├── support/                  # what backends share: amounts, ids, HTTP errors, signatures
 │   ├── types/                    # one file per domain
-│   └── payment.rs                # the trait
+│   ├── payment.rs                # the `PaymentProvider` trait
+│   └── subscriptions.rs          # the `Subscriptions` trait
 └── tests/                        # see tests/README.md
 ```
 
@@ -38,13 +42,17 @@ payment/
 - **An operation a provider cannot do answers `PaymentError::Unsupported`.** Never fake a result.
 - **The caller stores the history**, from `Notification` events. `get_payment` is for checking a
   record again; `list_payments` does not work on every provider.
+- **The application decides who has access.** Save the paid period from each renewal, and use
+  `get_subscription` to check it: some providers plan no next date once a subscription stops.
+- **A renewal is a `Payment` event with a `subscription`.** On SystemPay every renewal has the same
+  payment id, so key stored payments on the id **and** the date.
 - **The caller claims a notification body once** before `handle_notification`. Providers send it
   again, and the call may capture money or start a subscription. SystemPay cannot detect the
   repeat and **would start a second subscription**.
 - **A `CustomerId` comes from a `Checkout` or an event.** The application stores it and passes it
   back, as providers create it at different moments.
-- **Check the owner first.** `remove_card`, `refund` and `cancel_subscription` act on any id of
-  the account.
+- **Check the owner first.** `remove_card`, `refund`, `get_subscription` and `cancel_subscription`
+  act on any id of the account.
 - **Secrets are `SecretString`** and never reach a log or an error message.
 
 ## What each provider can do
@@ -52,7 +60,8 @@ payment/
 | Operation | Stripe | PayPal | Adyen | Mollie | Paddle | SystemPay |
 | --- | --- | --- | --- | --- | --- | --- |
 | One-time checkout | yes | yes | yes | yes | needs own page | yes |
-| Monthly checkout | yes | needs a plan | no | yes | needs own page | yes |
+| Start a subscription | yes | needs a plan | no | yes | needs own page | yes |
+| `get_subscription` | yes | yes | no | yes | yes | no status |
 | `get_payment` | yes | yes | no | yes | yes | yes |
 | `refund` | yes | yes | amount required | yes | reviewed first | yes |
 | `cancel_subscription` | yes | yes | no | yes | yes | yes |
@@ -65,8 +74,9 @@ server was a mock. **No other provider call has been run.**
 
 ## Notes per provider
 
-- **Stripe** uses `async-stripe`, pinned to one release candidate. A renewal payment carries no
-  subscription id and no reference.
+- **Stripe** uses `async-stripe`, pinned to one release candidate. A payment does not name its
+  subscription, so a notification and `get_payment` ask for the invoice it paid, which is one more
+  call. `list_payments` skips that call and leaves `subscription` empty.
 - **PayPal** takes the money when `CHECKOUT.ORDER.APPROVED` is handled. Without that notification
   nothing is paid. Verifying a notification calls PayPal. Renewals arrive as the older "sale"
   object, which `get_payment` and `refund` may not accept. Cards appear only if PayPal vaulting is
@@ -74,11 +84,12 @@ server was a mock. **No other provider call has been run.**
 - **Adyen** has no subscription: a monthly offer needs the application to charge a stored card on
   its own schedule. The endpoint must answer `[accepted]`.
 - **Mollie** notifications are unsigned and only name a payment, so the backend reads it back. The
-  first payment of a monthly checkout starts the subscription.
+  first payment of a subscription starts the renewals.
 - **Paddle** has no page of its own: its "default payment link" is a page of the application that
   loads Paddle's script, and `return_url` is ignored.
 - **SystemPay** signs the notification inside the form body. The subscription is created when the
-  first payment is notified. Its error codes come from Lyra's plugins, not from the reference.
+  first payment is notified. It reports no subscription status, so a failing renewal reads as
+  active. Its error codes come from Lyra's plugins, not from the reference.
 
 The API references are the `api-<provider>` skills; Stripe's is its SDK documentation.
 

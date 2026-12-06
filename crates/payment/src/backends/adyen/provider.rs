@@ -7,15 +7,15 @@ use uuid::Uuid;
 
 use super::client::Adyen;
 use crate::error::PaymentError;
-use crate::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
+use crate::ids::{CustomerId, PaymentId, PaymentMethodId};
 use crate::money::Money;
 use crate::payment::PaymentProvider;
+use crate::subscriptions::Subscriptions;
 use crate::support::{chargeable_minor_units, read_json, segment};
-use crate::types::{
-    Billing, Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord,
-    RawNotification,
-};
 use crate::types::{CardBrand, Page, SavedCard};
+use crate::types::{
+    Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord, RawNotification,
+};
 
 #[derive(Deserialize)]
 struct PaymentLink {
@@ -71,16 +71,16 @@ impl PaymentProvider for Adyen {
         "adyen"
     }
 
+    /// Monthly charges would be the application's own, on a stored card.
+    fn subscriptions(&self) -> Option<&dyn Subscriptions> {
+        None
+    }
+
     async fn start_checkout(
         &self,
         request: &CheckoutRequest,
     ) -> Result<Checkout, PaymentError> {
         let minor_units = chargeable_minor_units(&request.amount, self.max_minor_units)?;
-        if request.billing == Billing::Monthly {
-            return Err(PaymentError::Unsupported(
-                "there are no subscriptions: the merchant charges a stored card",
-            ));
-        }
         let shopper = request.buyer.customer.clone().unwrap_or_else(|| {
             CustomerId::new(request.buyer.reference.simple().to_string())
         });
@@ -140,13 +140,6 @@ impl PaymentProvider for Adyen {
         });
         let _: Value = read_json(self.json(&path, reference, &body)).await?;
         Ok(())
-    }
-
-    async fn cancel_subscription(
-        &self,
-        _id: &SubscriptionId,
-    ) -> Result<(), PaymentError> {
-        Err(PaymentError::Unsupported("there are no subscriptions"))
     }
 
     async fn list_cards(

@@ -11,12 +11,13 @@ use crate::error::PaymentError;
 use crate::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
 use crate::money::Money;
 use crate::payment::PaymentProvider;
+use crate::subscriptions::Subscriptions;
 use crate::support::{chargeable_minor_units, money, read_json, segment};
-use crate::types::{
-    Billing, Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord,
-    PaymentState, RawNotification,
-};
 use crate::types::{CardBrand, Page, SavedCard};
+use crate::types::{
+    Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord, PaymentState,
+    RawNotification,
+};
 
 #[derive(Deserialize)]
 pub(super) struct Transaction {
@@ -140,7 +141,53 @@ fn to_card(method: PaymentMethodData) -> Option<SavedCard> {
     })
 }
 
+/// A transaction to open. A billing cycle makes it start a subscription.
+pub(super) struct Sale<'a> {
+    pub amount: &'a Money,
+    pub description: &'a str,
+    pub reference: Uuid,
+    pub customer: Option<&'a CustomerId>,
+    pub billing_cycle: Value,
+}
+
 impl Paddle {
+    pub(super) async fn open(&self, sale: Sale<'_>) -> Result<Checkout, PaymentError> {
+        let minor_units = chargeable_minor_units(sale.amount, self.max_minor_units)?;
+        let mut body = json!({
+            "items": [{
+                "quantity": 1,
+                "price": {
+                    "description": sale.description,
+                    "unit_price": {
+                        "amount": minor_units.to_string(),
+                        "currency_code": sale.amount.currency().iso_alpha_code,
+                    },
+                    "billing_cycle": sale.billing_cycle,
+                    "product": {
+                        "name": sale.description,
+                        "tax_category": self.tax_category,
+                    },
+                },
+            }],
+            "custom_data": {"reference": sale.reference},
+        });
+        if let Some(customer) = sale.customer {
+            body["customer_id"] = customer.as_str().into();
+        }
+        let transaction: Transaction = self.post("transactions", body).await?;
+        let url = transaction
+            .checkout
+            .and_then(|checkout| checkout.url)
+            .ok_or_else(|| {
+                PaymentError::Config("no default payment link is set".to_owned())
+            })?;
+        Ok(Checkout {
+            url,
+            payment: Some(PaymentId::new(transaction.id)),
+            customer: sale.customer.cloned(),
+        })
+    }
+
     async fn read_transaction(
         &self,
         id: &PaymentId,
@@ -158,48 +205,22 @@ impl PaymentProvider for Paddle {
 
     /// The page is the "default payment link" set in the Paddle dashboard, a page of the
     /// application that loads Paddle's script. The return URL is set there, not here.
+    fn subscriptions(&self) -> Option<&dyn Subscriptions> {
+        Some(self)
+    }
+
     async fn start_checkout(
         &self,
         request: &CheckoutRequest,
     ) -> Result<Checkout, PaymentError> {
-        let minor_units = chargeable_minor_units(&request.amount, self.max_minor_units)?;
-        let billing_cycle = match request.billing {
-            Billing::Once => Value::Null,
-            Billing::Monthly => json!({"interval": "month", "frequency": 1}),
-        };
-        let mut body = json!({
-            "items": [{
-                "quantity": 1,
-                "price": {
-                    "description": request.description,
-                    "unit_price": {
-                        "amount": minor_units.to_string(),
-                        "currency_code": request.amount.currency().iso_alpha_code,
-                    },
-                    "billing_cycle": billing_cycle,
-                    "product": {
-                        "name": request.description,
-                        "tax_category": self.tax_category,
-                    },
-                },
-            }],
-            "custom_data": {"reference": request.reference},
-        });
-        if let Some(customer) = &request.buyer.customer {
-            body["customer_id"] = customer.as_str().into();
-        }
-        let transaction: Transaction = self.post("transactions", body).await?;
-        let url = transaction
-            .checkout
-            .and_then(|checkout| checkout.url)
-            .ok_or_else(|| {
-                PaymentError::Config("no default payment link is set".to_owned())
-            })?;
-        Ok(Checkout {
-            url,
-            payment: Some(PaymentId::new(transaction.id)),
-            customer: request.buyer.customer.clone(),
+        self.open(Sale {
+            amount: &request.amount,
+            description: &request.description,
+            reference: request.reference,
+            customer: request.buyer.customer.as_ref(),
+            billing_cycle: Value::Null,
         })
+        .await
     }
 
     async fn handle_notification(
@@ -242,14 +263,6 @@ impl PaymentProvider for Paddle {
             }]);
         }
         let _: Value = self.post("adjustments", body).await?;
-        Ok(())
-    }
-
-    async fn cancel_subscription(&self, id: &SubscriptionId) -> Result<(), PaymentError> {
-        let path = format!("subscriptions/{}/cancel", segment(id.as_str())?);
-        let _: Value = self
-            .post(&path, json!({"effective_from": "next_billing_period"}))
-            .await?;
         Ok(())
     }
 

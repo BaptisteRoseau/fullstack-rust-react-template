@@ -10,14 +10,15 @@ fn reads_a_completed_transaction() {
         json!({
             "id": "txn_1",
             "status": "completed",
+            "subscription_id": "sub_1",
             "currency_code": "EUR",
             "details": {"totals": {"grand_total": "1200", "total": "1200"}},
         }),
     );
 
     assert!(
-        matches!(&event, Ok(ProviderEvent::Payment(record)) if record.status == PaymentState::Succeeded),
-        "expected a succeeded payment, got {event:?}"
+        matches!(&event, Ok(ProviderEvent::Payment(record)) if record.status == PaymentState::Succeeded && record.subscription == Some(SubscriptionId::new("sub_1"))),
+        "expected a succeeded payment of sub_1, got {event:?}"
     );
 }
 

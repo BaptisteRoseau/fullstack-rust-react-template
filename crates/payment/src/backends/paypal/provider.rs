@@ -8,17 +8,18 @@ use uuid::Uuid;
 
 use super::client::PayPal;
 use crate::error::PaymentError;
-use crate::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
+use crate::ids::{CustomerId, PaymentId, PaymentMethodId};
 use crate::money::Money;
 use crate::payment::PaymentProvider;
+use crate::subscriptions::Subscriptions;
 use crate::support::{
     chargeable_minor_units, from_decimal, read_json, segment, to_decimal,
 };
-use crate::types::{
-    Billing, Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord,
-    PaymentState, RawNotification,
-};
 use crate::types::{CardBrand, Page, SavedCard};
+use crate::types::{
+    Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord, PaymentState,
+    RawNotification,
+};
 
 #[derive(Deserialize)]
 pub(super) struct Link {
@@ -118,11 +119,35 @@ fn approval_url(links: Vec<Link>) -> Result<Url, PaymentError> {
         })
 }
 
-fn amount_json(minor_units: i64, amount: &Money) -> Value {
+pub(super) fn amount_json(minor_units: i64, amount: &Money) -> Value {
     json!({
         "currency_code": amount.currency().iso_alpha_code,
         "value": to_decimal(minor_units, amount),
     })
+}
+
+pub(super) fn pages(return_url: &Url) -> Value {
+    json!({"return_url": return_url, "cancel_url": return_url})
+}
+
+impl PayPal {
+    /// Creates what the buyer must approve, and answers where to send them.
+    pub(super) async fn open(
+        &self,
+        path: &str,
+        body: Value,
+        reference: Uuid,
+        customer: Option<CustomerId>,
+    ) -> Result<Checkout, PaymentError> {
+        let created: Created = self
+            .post_json(path, Some(reference.to_string()), body)
+            .await?;
+        Ok(Checkout {
+            url: approval_url(created.links)?,
+            payment: None,
+            customer,
+        })
+    }
 }
 
 #[async_trait]
@@ -132,56 +157,33 @@ impl PaymentProvider for PayPal {
     }
 
     /// The payment is only taken once the approval notification is handled.
+    fn subscriptions(&self) -> Option<&dyn Subscriptions> {
+        Some(self)
+    }
+
     async fn start_checkout(
         &self,
         request: &CheckoutRequest,
     ) -> Result<Checkout, PaymentError> {
         let minor_units = chargeable_minor_units(&request.amount, self.max_minor_units)?;
-        let price = amount_json(minor_units, &request.amount);
-        let pages = json!({
-            "return_url": request.return_url,
-            "cancel_url": request.return_url,
+        let body = json!({
+            "intent": "CAPTURE",
+            "purchase_units": [{
+                "custom_id": request.reference,
+                "description": request.description,
+                "amount": amount_json(minor_units, &request.amount),
+            }],
+            "payment_source": {"paypal": {
+                "experience_context": pages(&request.return_url),
+            }},
         });
-        let (path, body) = match request.billing {
-            Billing::Once => (
-                "v2/checkout/orders",
-                json!({
-                    "intent": "CAPTURE",
-                    "purchase_units": [{
-                        "custom_id": request.reference,
-                        "description": request.description,
-                        "amount": price,
-                    }],
-                    "payment_source": {"paypal": {"experience_context": pages}},
-                }),
-            ),
-            Billing::Monthly => {
-                let plan = self.monthly_plan_id.as_deref().ok_or_else(|| {
-                    PaymentError::Config("no monthly plan is configured".to_owned())
-                })?;
-                (
-                    "v1/billing/subscriptions",
-                    json!({
-                        "plan_id": plan,
-                        "custom_id": request.reference,
-                        "subscriber": {"email_address": request.buyer.email},
-                        "plan": {"billing_cycles": [{
-                            "sequence": 1,
-                            "pricing_scheme": {"fixed_price": price},
-                        }]},
-                        "application_context": pages,
-                    }),
-                )
-            }
-        };
-        let created: Created = self
-            .post_json(path, Some(request.reference.to_string()), body)
-            .await?;
-        Ok(Checkout {
-            url: approval_url(created.links)?,
-            payment: None,
-            customer: request.buyer.customer.clone(),
-        })
+        self.open(
+            "v2/checkout/orders",
+            body,
+            request.reference,
+            request.buyer.customer.clone(),
+        )
+        .await
     }
 
     async fn handle_notification(
@@ -210,14 +212,6 @@ impl PaymentProvider for PayPal {
         let path = format!("v2/payments/captures/{}/refund", segment(id.as_str())?);
         let _: Value = self
             .post_json(&path, Some(reference.to_string()), Value::Object(body))
-            .await?;
-        Ok(())
-    }
-
-    async fn cancel_subscription(&self, id: &SubscriptionId) -> Result<(), PaymentError> {
-        let path = format!("v1/billing/subscriptions/{}/cancel", segment(id.as_str())?);
-        let _: Value = self
-            .post_json(&path, None, json!({"reason": "Requested by the customer"}))
             .await?;
         Ok(())
     }

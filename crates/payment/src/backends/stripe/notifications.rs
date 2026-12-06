@@ -70,7 +70,7 @@ fn to_event(kind: &str, object: EventObject) -> Result<ProviderEvent, PaymentErr
 }
 
 impl Stripe {
-    pub(super) fn receive(
+    pub(super) async fn receive(
         &self,
         notification: &RawNotification<'_>,
     ) -> Result<Notification, PaymentError> {
@@ -85,9 +85,15 @@ impl Stripe {
         let event = Webhook::construct_event(body, signature, secret.expose_secret())
             .map_err(map_webhook_error)?;
         let kind = event.type_.as_str().to_owned();
+        let outcome = match to_event(&kind, event.data.object)? {
+            ProviderEvent::Payment(record) => {
+                ProviderEvent::Payment(self.linked_to_subscription(record).await?)
+            }
+            other => other,
+        };
         Ok(Notification {
             id: EventId::new(event.id.as_str()),
-            events: vec![to_event(&kind, event.data.object)?],
+            events: vec![outcome],
         })
     }
 }

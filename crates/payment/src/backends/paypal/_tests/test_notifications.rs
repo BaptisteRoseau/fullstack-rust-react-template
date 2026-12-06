@@ -32,3 +32,20 @@ fn reads_a_declined_capture_as_failed() {
         "expected a failed payment, got {event:?}"
     );
 }
+
+#[test]
+fn links_a_renewal_to_its_subscription() {
+    let event = to_event(
+        "PAYMENT.SALE.COMPLETED",
+        json!({
+            "id": "SALE1",
+            "amount": {"total": "9.00", "currency": "EUR"},
+            "billing_agreement_id": "I-1",
+        }),
+    );
+
+    assert!(
+        matches!(&event, Ok(ProviderEvent::Payment(record)) if record.subscription == Some(SubscriptionId::new("I-1"))),
+        "expected the subscription I-1, got {event:?}"
+    );
+}

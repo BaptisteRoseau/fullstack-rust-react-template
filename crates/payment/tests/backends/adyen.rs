@@ -36,7 +36,16 @@ impl TestSuite for OfflineFixture {
     }
 
     fn trials(self: Arc<Self>, rt: Arc<Runtime>) -> Vec<Trial> {
-        trait_tests::suite::trials_shared(rt, Arc::clone(&self.provider), self)
+        let mut trials = trait_tests::suite::trials_shared(
+            Arc::clone(&rt),
+            Arc::clone(&self.provider),
+            Arc::clone(&self),
+        );
+        trials.extend(trait_tests::no_subscriptions::trials_shared(
+            rt,
+            Arc::clone(&self.provider),
+        ));
+        trials
             .into_iter()
             .map(|trial| {
                 let ignored = IGNORED_TRIALS.contains(&trial.name());

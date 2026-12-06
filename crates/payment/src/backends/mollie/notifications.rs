@@ -46,6 +46,18 @@ fn subscription_to_start(payment: &RemotePayment) -> Option<Uuid> {
     None
 }
 
+/// The first payment is made before the subscription exists, so it is linked afterwards.
+fn link_first_payment(events: &mut [ProviderEvent], started: &ProviderEvent) {
+    let ProviderEvent::SubscriptionStarted { subscription, .. } = started else {
+        return;
+    };
+    for event in events {
+        if let ProviderEvent::Payment(record) = event {
+            record.subscription = Some(subscription.clone());
+        }
+    }
+}
+
 impl Mollie {
     /// A notification is unsigned and only names a payment, so the payment is read back.
     pub(super) async fn receive(
@@ -77,7 +89,9 @@ impl Mollie {
             });
         }
         if let Some(reference) = subscription_to_start(&payment) {
-            events.push(self.ensure_subscription(&payment, reference).await?);
+            let started = self.ensure_subscription(&payment, reference).await?;
+            link_first_payment(&mut events, &started);
+            events.push(started);
         }
         Ok(Notification { id, events })
     }

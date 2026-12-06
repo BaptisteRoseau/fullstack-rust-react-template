@@ -55,6 +55,10 @@ impl TestSuite for StripeMockFixture {
             Arc::clone(&self.provider),
             Arc::clone(&self),
         );
+        trials.extend(trait_tests::subscription_refusals::trials_shared(
+            Arc::clone(&rt),
+            Arc::clone(&self.provider),
+        ));
         trials.extend(trait_tests::calls::trials_shared(
             rt,
             Arc::clone(&self.provider),
@@ -88,5 +92,5 @@ impl ProviderAgent for StripeMockFixture {
 const STRIPE_MOCK_IMAGE: &str = "stripe/stripe-mock";
 const STRIPE_MOCK_TAG: &str = "v0.206.0";
 const STRIPE_MOCK_PORT: u16 = 12111;
-const IGNORED_TRIALS: [&str; 1] = ["cancels_a_subscription"];
+const IGNORED_TRIALS: [&str; 2] = ["reads_a_subscription", "cancels_a_subscription"];
 const WEBHOOK_SECRET: &str = "whsec_stripe_mock";

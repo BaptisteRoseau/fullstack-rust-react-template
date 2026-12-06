@@ -8,12 +8,14 @@ tests/
     └── mod.rs          # the suites every backend runs, and `ProviderAgent`
 ```
 
-There are two suites:
+A backend runs the suites that match what it offers:
 
-- `suite` asserts what a backend refuses **before** it calls its provider, so it runs offline
-  against a closed port. Every backend runs it.
-- `calls` makes real calls and only asserts that they succeed. It needs a server that answers,
-  so only `stripe` runs it.
+| Suite | Asserts | Run by |
+| --- | --- | --- |
+| `suite` | what is refused **before** calling the provider, offline | every backend |
+| `subscription_refusals` | the same, for `Subscriptions` | every backend that has them |
+| `no_subscriptions` | `subscriptions()` is `None` | `adyen` |
+| `calls` | that real calls succeed, against a server | `stripe` |
 
 **A passing offline run says nothing about the requests a backend sends.**
 
@@ -24,8 +26,9 @@ There are two suites:
 
 - `mollie` and `paypal` ignore the two forged-notification trials: Mollie signs nothing, and
   PayPal verifies on its own server.
-- `stripe` ignores `cancels_a_subscription`: the SDK requires a `plan` field on subscription items
-  that `stripe-mock` does not return. Check it against a Stripe test account.
+- `stripe` ignores `reads_a_subscription` and `cancels_a_subscription`: the SDK requires a `plan`
+  field on subscription items that `stripe-mock` does not return. Check them against a Stripe test
+  account.
 
 ## The stripe-mock fixture
 

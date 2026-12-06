@@ -2,8 +2,9 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use crate::error::PaymentError;
-use crate::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
+use crate::ids::{CustomerId, PaymentId, PaymentMethodId};
 use crate::money::Money;
+use crate::subscriptions::Subscriptions;
 use crate::types::{
     Checkout, CheckoutRequest, Notification, Page, PaymentPage, PaymentRecord,
     RawNotification, SavedCard,
@@ -16,7 +17,10 @@ use crate::types::{
 pub trait PaymentProvider: Send + Sync {
     fn name(&self) -> &'static str;
 
-    /// Prepares a page, hosted by the provider, where the buyer pays.
+    /// `None` when the provider has no recurring payment of its own.
+    fn subscriptions(&self) -> Option<&dyn Subscriptions>;
+
+    /// Prepares a page, hosted by the provider, where the buyer pays once.
     ///
     /// The amount must come from the caller's own price data, never from a client request.
     async fn start_checkout(
@@ -44,9 +48,6 @@ pub trait PaymentProvider: Send + Sync {
         amount: Option<&Money>,
         reference: Uuid,
     ) -> Result<(), PaymentError>;
-
-    /// Stops the renewals. How long the buyer keeps access is the application's rule.
-    async fn cancel_subscription(&self, id: &SubscriptionId) -> Result<(), PaymentError>;
 
     async fn list_cards(
         &self,

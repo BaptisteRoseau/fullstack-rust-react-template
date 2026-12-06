@@ -24,7 +24,7 @@ systempay = ["dep:reqwest", "dep:hmac", "dep:sha2", "dep:hex"]
 
 [dependencies]
 async-stripe = { version = "=1.0.0-rc.10", default-features = false, features = ["rustls-ring", "rustls-tls-webpki-roots", "redact-generated-debug"], optional = true }
-async-stripe-billing = { version = "=1.0.0-rc.10", features = ["subscription"], optional = true }
+async-stripe-billing = { version = "=1.0.0-rc.10", features = ["invoice_payment", "subscription"], optional = true }
 async-stripe-checkout = { version = "=1.0.0-rc.10", features = ["checkout_session"], optional = true }
 async-stripe-core = { version = "=1.0.0-rc.10", features = ["payment_intent", "refund"], optional = true }
 async-stripe-payment = { version = "=1.0.0-rc.10", features = ["payment_method"], optional = true }
