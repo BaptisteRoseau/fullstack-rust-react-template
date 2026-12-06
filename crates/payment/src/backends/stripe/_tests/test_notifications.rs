@@ -16,16 +16,18 @@ fn stripe_without_webhook_secret() -> Stripe {
     .expect("building the backend")
 }
 
-#[test]
-fn refuses_every_event_when_no_webhook_secret_is_set() {
+#[tokio::test]
+async fn refuses_every_event_when_no_webhook_secret_is_set() {
     let body = r#"{"id":"evt_1"}"#;
     let forged = Webhook::generate_test_header(body, "", None);
     let headers = BTreeMap::from([(SIGNATURE_HEADER.to_owned(), forged)]);
 
-    let result = stripe_without_webhook_secret().receive(&RawNotification {
-        headers: &headers,
-        body: body.as_bytes(),
-    });
+    let result = stripe_without_webhook_secret()
+        .receive(&RawNotification {
+            headers: &headers,
+            body: body.as_bytes(),
+        })
+        .await;
 
     assert!(
         matches!(result, Err(PaymentError::Config(_))),

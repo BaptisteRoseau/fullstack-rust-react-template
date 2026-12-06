@@ -1,5 +1,3 @@
-use chrono::TimeZone;
-
 use super::*;
 
 fn answer(billing: &str, status: &str) -> Answer {
@@ -42,13 +40,28 @@ fn starts_nothing_for_an_unpaid_order() {
 }
 
 #[test]
-fn bills_the_last_day_when_the_month_is_short() {
-    let start = Utc
-        .with_ymd_and_hms(2026, 1, 31, 12, 0, 0)
-        .single()
-        .expect("the date should exist");
+fn links_a_renewal_to_its_subscription() {
+    let mut renewal = serde_json::to_value(json!({
+        "orderStatus": "PAID",
+        "orderDetails": {"orderId": "order1"},
+        "transactions": [{
+            "uuid": "u2",
+            "amount": 900,
+            "currency": "EUR",
+            "detailedStatus": "AUTHORISED",
+            "creationDate": "2026-02-15T12:00:00+00:00",
+            "paymentMethodToken": "card1",
+        }],
+    }))
+    .expect("the answer should serialize");
+    renewal["transactions"][0]["transactionDetails"] =
+        json!({"subscriptionDetails": {"subscriptionId": "sub1"}});
+    let answer = serde_json::from_value(renewal).expect("the answer should parse");
 
-    let rule = monthly_rule(start);
+    let event = to_event(&answer);
 
-    assert!(rule.contains("BYSETPOS=-1"), "got {rule}");
+    assert!(
+        matches!(&event, Ok(ProviderEvent::Payment(record)) if record.subscription == Some(composite_subscription("card1", "sub1"))),
+        "expected the subscription of card1, got {event:?}"
+    );
 }

@@ -10,9 +10,10 @@ use crate::error::PaymentError;
 use crate::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
 use crate::money::Money;
 use crate::payment::PaymentProvider;
-use crate::support::{chargeable_minor_units, money, segment, split_subscription};
+use crate::subscriptions::Subscriptions;
+use crate::support::{chargeable_minor_units, composite_subscription, money, segment};
 use crate::types::{
-    Billing, Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord,
+    Buyer, Checkout, CheckoutRequest, Notification, PaymentPage, PaymentRecord,
     PaymentState, RawNotification,
 };
 use crate::types::{CardBrand, Page, SavedCard};
@@ -28,6 +29,19 @@ pub(super) struct Transaction {
     pub creation_date: DateTime<Utc>,
     pub payment_method_token: Option<String>,
     pub metadata: Option<Value>,
+    pub transaction_details: Option<TransactionDetails>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct TransactionDetails {
+    subscription_details: Option<SubscriptionDetails>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SubscriptionDetails {
+    subscription_id: String,
 }
 
 #[derive(Deserialize)]
@@ -88,11 +102,19 @@ pub(super) fn to_record(
         id: order,
         reference: reference_of(transaction.metadata.as_ref()),
         customer,
-        subscription: None,
+        subscription: subscription_of(transaction),
         amount: money(transaction.amount, &transaction.currency)?,
         status: payment_state(&transaction.detailed_status),
         created_at: Some(transaction.creation_date),
     })
+}
+
+/// A renewal names its subscription, and carries the card that reaches it.
+fn subscription_of(transaction: &Transaction) -> Option<SubscriptionId> {
+    let details = transaction.transaction_details.as_ref()?;
+    let subscription = &details.subscription_details.as_ref()?.subscription_id;
+    let card = transaction.payment_method_token.as_deref()?;
+    Some(composite_subscription(card, subscription))
 }
 
 fn latest_debit(transactions: Vec<Transaction>) -> Result<Transaction, PaymentError> {
@@ -121,7 +143,52 @@ fn to_card(token: Token) -> Option<SavedCard> {
     })
 }
 
+/// A payment page to create. A recurring one saves the card for the renewals.
+pub(super) struct Order<'a> {
+    pub amount: &'a Money,
+    pub reference: Uuid,
+    pub buyer: &'a Buyer,
+    pub return_url: &'a Url,
+    pub recurring: bool,
+}
+
 impl SystemPay {
+    pub(super) async fn open(&self, order: Order<'_>) -> Result<Checkout, PaymentError> {
+        let minor_units = chargeable_minor_units(order.amount, self.max_minor_units)?;
+        let customer = order.buyer.customer.clone().unwrap_or_else(|| {
+            CustomerId::new(order.buyer.reference.simple().to_string())
+        });
+        let (action, billing) = if order.recurring {
+            ("REGISTER_PAY", "monthly")
+        } else {
+            ("PAYMENT", "once")
+        };
+        let page: PaymentOrder = self
+            .call(
+                "Charge/CreatePaymentOrder",
+                json!({
+                    "amount": minor_units,
+                    "currency": order.amount.currency().iso_alpha_code,
+                    "orderId": order.reference,
+                    "customer": {
+                        "reference": customer.as_str(),
+                        "email": order.buyer.email,
+                    },
+                    "formAction": action,
+                    "channelOptions": {"channelType": "URL"},
+                    "returnMode": "GET",
+                    "returnUrl": order.return_url,
+                    "metadata": {"reference": order.reference, "billing": billing},
+                }),
+            )
+            .await?;
+        Ok(Checkout {
+            url: page.payment_url,
+            payment: Some(PaymentId::new(order.reference.to_string())),
+            customer: Some(customer),
+        })
+    }
+
     async fn debit_of(&self, order: &PaymentId) -> Result<Transaction, PaymentError> {
         let found: Transactions = self
             .call("Order/Get", json!({"orderId": segment(order.as_str())?}))
@@ -136,42 +203,22 @@ impl PaymentProvider for SystemPay {
         "systempay"
     }
 
+    fn subscriptions(&self) -> Option<&dyn Subscriptions> {
+        Some(self)
+    }
+
     async fn start_checkout(
         &self,
         request: &CheckoutRequest,
     ) -> Result<Checkout, PaymentError> {
-        let minor_units = chargeable_minor_units(&request.amount, self.max_minor_units)?;
-        let customer = request.buyer.customer.clone().unwrap_or_else(|| {
-            CustomerId::new(request.buyer.reference.simple().to_string())
-        });
-        let (action, billing) = match request.billing {
-            Billing::Once => ("PAYMENT", "once"),
-            Billing::Monthly => ("REGISTER_PAY", "monthly"),
-        };
-        let order: PaymentOrder = self
-            .call(
-                "Charge/CreatePaymentOrder",
-                json!({
-                    "amount": minor_units,
-                    "currency": request.amount.currency().iso_alpha_code,
-                    "orderId": request.reference,
-                    "customer": {
-                        "reference": customer.as_str(),
-                        "email": request.buyer.email,
-                    },
-                    "formAction": action,
-                    "channelOptions": {"channelType": "URL"},
-                    "returnMode": "GET",
-                    "returnUrl": request.return_url,
-                    "metadata": {"reference": request.reference, "billing": billing},
-                }),
-            )
-            .await?;
-        Ok(Checkout {
-            url: order.payment_url,
-            payment: Some(PaymentId::new(request.reference.to_string())),
-            customer: Some(customer),
+        self.open(Order {
+            amount: &request.amount,
+            reference: request.reference,
+            buyer: &request.buyer,
+            return_url: &request.return_url,
+            recurring: false,
         })
+        .await
     }
 
     async fn handle_notification(
@@ -204,17 +251,6 @@ impl PaymentProvider for SystemPay {
         }
         body.insert("uuid".to_owned(), self.debit_of(id).await?.uuid.into());
         let _: Value = self.call("Transaction/Refund", Value::Object(body)).await?;
-        Ok(())
-    }
-
-    async fn cancel_subscription(&self, id: &SubscriptionId) -> Result<(), PaymentError> {
-        let (card, subscription) = split_subscription(id)?;
-        let _: Value = self
-            .call(
-                "Subscription/Cancel",
-                json!({"subscriptionId": subscription, "paymentMethodToken": card}),
-            )
-            .await?;
         Ok(())
     }
 

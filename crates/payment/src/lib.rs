@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod payment;
+mod subscriptions;
 #[cfg(any(
     feature = "stripe",
     feature = "paypal",
@@ -19,3 +20,4 @@ pub mod types;
 
 pub use error::PaymentError;
 pub use payment::PaymentProvider;
+pub use subscriptions::Subscriptions;

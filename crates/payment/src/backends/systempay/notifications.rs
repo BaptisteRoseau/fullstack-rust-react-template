@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use chrono::{DateTime, Datelike, Months, Utc};
+use chrono::Months;
 use secrecy::ExposeSecret;
 use serde::Deserialize;
 use serde_json::json;
@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::client::SystemPay;
 use super::provider::{Transaction, reference_of, to_record};
+use super::subscriptions::{monthly_rule, wire_date};
 use crate::error::PaymentError;
 use crate::ids::{CustomerId, EventId, PaymentId};
 use crate::support::{composite_subscription, money, verify_hex_hmac};
@@ -16,7 +17,6 @@ use crate::types::{Notification, ProviderEvent};
 
 const ALGORITHM: &str = "sha256_hmac";
 const SERVER_KEY: &str = "password";
-const LAST_DAY_OF_EVERY_MONTH: u32 = 28;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -66,13 +66,6 @@ fn subscription_to_start(answer: &Answer) -> Option<Pending<'_>> {
     })
 }
 
-fn monthly_rule(start: DateTime<Utc>) -> String {
-    if start.day() > LAST_DAY_OF_EVERY_MONTH {
-        return "RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1".to_owned();
-    }
-    format!("RRULE:FREQ=MONTHLY;BYMONTHDAY={}", start.day())
-}
-
 fn to_event(answer: &Answer) -> Result<ProviderEvent, PaymentError> {
     let payment = PaymentId::new(answer.order_details.order_id.as_str());
     let customer = answer
@@ -96,6 +89,18 @@ fn to_event(answer: &Answer) -> Result<ProviderEvent, PaymentError> {
         customer,
         transaction,
     )?))
+}
+
+/// The first payment is made before the subscription exists, so it is linked afterwards.
+fn link_first_payment(events: &mut [ProviderEvent], started: &ProviderEvent) {
+    let ProviderEvent::SubscriptionStarted { subscription, .. } = started else {
+        return;
+    };
+    for event in events {
+        if let ProviderEvent::Payment(record) = event {
+            record.subscription = Some(subscription.clone());
+        }
+    }
 }
 
 /// Reads the signed answer of an IPN form body.
@@ -130,7 +135,9 @@ impl SystemPay {
             verified_answer(self.password.expose_secret().as_bytes(), payload)?;
         let mut events = vec![to_event(&answer)?];
         if let Some(pending) = subscription_to_start(&answer) {
-            events.push(self.start_subscription(pending).await?);
+            let started = self.register_renewals(pending).await?;
+            link_first_payment(&mut events, &started);
+            events.push(started);
         }
         Ok(Notification {
             id: EventId::new(signature),
@@ -140,7 +147,7 @@ impl SystemPay {
 
     /// SystemPay cannot say whether this was done before, so a repeated notification would
     /// start a second subscription.
-    async fn start_subscription(
+    async fn register_renewals(
         &self,
         pending: Pending<'_>,
     ) -> Result<ProviderEvent, PaymentError> {
@@ -155,7 +162,7 @@ impl SystemPay {
                 json!({
                     "amount": pending.transaction.amount,
                     "currency": pending.transaction.currency,
-                    "effectDate": start.format("%Y-%m-%dT%H:%M:%S+00:00").to_string(),
+                    "effectDate": wire_date(start),
                     "rrule": monthly_rule(start),
                     "paymentMethodToken": pending.card,
                     "orderId": pending.reference,

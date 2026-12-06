@@ -6,8 +6,9 @@ use std::collections::BTreeMap;
 use payment::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
 use payment::money::{Money, iso};
 use payment::types::Page;
-use payment::types::{Billing, Buyer, CheckoutRequest, ProviderEvent, RawNotification};
-use payment::{PaymentError, PaymentProvider};
+use payment::types::SubscriptionRequest;
+use payment::types::{Buyer, CheckoutRequest, ProviderEvent, RawNotification};
+use payment::{PaymentError, PaymentProvider, Subscriptions};
 use test_trait::{test_trait, test_trait_suite};
 use uuid::Uuid;
 
@@ -60,22 +61,6 @@ pub mod suite {
     #[test_trait]
     async fn refuses_a_payment_id_that_changes_the_path(provider: &impl PaymentProvider) {
         let result = provider.get_payment(&PaymentId::new("../customers")).await;
-        assert!(
-            matches!(
-                result,
-                Err(PaymentError::NotFound(_) | PaymentError::Unsupported(_))
-            ),
-            "expected a refusal, got {result:?}"
-        );
-    }
-
-    #[test_trait]
-    async fn refuses_a_subscription_id_that_changes_the_path(
-        provider: &impl PaymentProvider,
-    ) {
-        let result = provider
-            .cancel_subscription(&SubscriptionId::new("../customers"))
-            .await;
         assert!(
             matches!(
                 result,
@@ -172,6 +157,77 @@ pub mod suite {
     }
 }
 
+/// What a provider with recurring payments refuses before calling it.
+#[allow(dead_code)]
+#[test_trait_suite]
+pub mod subscription_refusals {
+    use super::*;
+
+    #[test_trait]
+    async fn refuses_a_free_subscription(provider: &impl PaymentProvider) {
+        let result = subscriptions_of(provider)
+            .start_subscription(&subscription(0))
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::NonPositiveAmount)),
+            "expected NonPositiveAmount, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_a_subscription_above_the_maximum(provider: &impl PaymentProvider) {
+        let result = subscriptions_of(provider)
+            .start_subscription(&subscription(i64::MAX / 1000))
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::AmountTooLarge)),
+            "expected AmountTooLarge, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_to_read_a_subscription_through_another_path(
+        provider: &impl PaymentProvider,
+    ) {
+        let result = subscriptions_of(provider)
+            .get_subscription(&SubscriptionId::new("../customers"))
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::NotFound(_))),
+            "expected NotFound, got {result:?}"
+        );
+    }
+
+    #[test_trait]
+    async fn refuses_to_cancel_a_subscription_through_another_path(
+        provider: &impl PaymentProvider,
+    ) {
+        let result = subscriptions_of(provider)
+            .cancel_subscription(&SubscriptionId::new("../customers"))
+            .await;
+        assert!(
+            matches!(result, Err(PaymentError::NotFound(_))),
+            "expected NotFound, got {result:?}"
+        );
+    }
+}
+
+/// For a provider without recurring payments.
+#[allow(dead_code)]
+#[test_trait_suite]
+pub mod no_subscriptions {
+    use super::*;
+
+    #[test_trait]
+    async fn offers_no_subscriptions(provider: &impl PaymentProvider) {
+        assert!(
+            provider.subscriptions().is_none(),
+            "{} should offer no subscriptions",
+            provider.name()
+        );
+    }
+}
+
 /// Calls a mock server, which keeps no state: only the success of each call is asserted.
 #[allow(dead_code)]
 #[test_trait_suite]
@@ -185,13 +241,27 @@ pub mod calls {
     }
 
     #[test_trait]
-    async fn starts_a_monthly_checkout(provider: &impl PaymentProvider) {
-        let request = CheckoutRequest {
-            billing: Billing::Monthly,
-            ..checkout(900)
-        };
-        let result = provider.start_checkout(&request).await;
-        assert!(result.is_ok(), "start_checkout failed: {result:?}");
+    async fn starts_a_subscription(provider: &impl PaymentProvider) {
+        let result = subscriptions_of(provider)
+            .start_subscription(&subscription(900))
+            .await;
+        assert!(result.is_ok(), "start_subscription failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn reads_a_subscription(provider: &impl PaymentProvider) {
+        let result = subscriptions_of(provider)
+            .get_subscription(&SubscriptionId::new("sub_any"))
+            .await;
+        assert!(result.is_ok(), "get_subscription failed: {result:?}");
+    }
+
+    #[test_trait]
+    async fn cancels_a_subscription(provider: &impl PaymentProvider) {
+        let result = subscriptions_of(provider)
+            .cancel_subscription(&SubscriptionId::new("sub_any"))
+            .await;
+        assert!(result.is_ok(), "cancel_subscription failed: {result:?}");
     }
 
     #[test_trait]
@@ -209,14 +279,6 @@ pub mod calls {
     }
 
     #[test_trait]
-    async fn cancels_a_subscription(provider: &impl PaymentProvider) {
-        let result = provider
-            .cancel_subscription(&SubscriptionId::new("sub_any"))
-            .await;
-        assert!(result.is_ok(), "cancel_subscription failed: {result:?}");
-    }
-
-    #[test_trait]
     async fn lists_cards(provider: &impl PaymentProvider) {
         let result = provider.list_cards(&CustomerId::new("cus_any")).await;
         assert!(result.is_ok(), "list_cards failed: {result:?}");
@@ -231,11 +293,27 @@ pub mod calls {
     }
 }
 
+fn subscriptions_of(provider: &impl PaymentProvider) -> &dyn Subscriptions {
+    provider
+        .subscriptions()
+        .expect("this suite only runs against a provider with subscriptions")
+}
+
+fn subscription(minor_units: i64) -> SubscriptionRequest {
+    let checkout = checkout(minor_units);
+    SubscriptionRequest {
+        reference: checkout.reference,
+        amount: checkout.amount,
+        description: checkout.description,
+        buyer: checkout.buyer,
+        return_url: checkout.return_url,
+    }
+}
+
 fn checkout(minor_units: i64) -> CheckoutRequest {
     CheckoutRequest {
         reference: Uuid::new_v4(),
         amount: Money::from_minor(minor_units, iso::EUR),
-        billing: Billing::Once,
         description: "Pro".to_owned(),
         buyer: Buyer {
             reference: Uuid::new_v4(),

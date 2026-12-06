@@ -4,12 +4,6 @@ use uuid::Uuid;
 use crate::ids::{CustomerId, PaymentId};
 use crate::money::Money;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Billing {
-    Once,
-    Monthly,
-}
-
 #[derive(Debug, Clone)]
 pub struct Buyer {
     /// The application's own user id.
@@ -24,7 +18,6 @@ pub struct CheckoutRequest {
     /// The application's own order id. It comes back in notifications.
     pub reference: Uuid,
     pub amount: Money,
-    pub billing: Billing,
     pub description: String,
     pub buyer: Buyer,
     pub return_url: Url,

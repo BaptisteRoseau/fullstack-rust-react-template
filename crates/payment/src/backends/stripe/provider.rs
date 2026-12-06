@@ -2,15 +2,14 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use stripe::StripeRequest;
-use stripe_billing::subscription::UpdateSubscription;
+use stripe_billing::invoice_payment::{
+    ListInvoicePayment, ListInvoicePaymentPayment, ListInvoicePaymentPaymentType,
+};
 use stripe_checkout::checkout_session::{
     CreateCheckoutSession, CreateCheckoutSessionCustomerCreation,
     CreateCheckoutSessionLineItems, CreateCheckoutSessionLineItemsPriceData,
-    CreateCheckoutSessionLineItemsPriceDataRecurring,
-    CreateCheckoutSessionLineItemsPriceDataRecurringInterval,
     CreateCheckoutSessionPaymentIntentData,
-    CreateCheckoutSessionPaymentIntentDataSetupFutureUsage,
-    CreateCheckoutSessionSubscriptionData, ProductData,
+    CreateCheckoutSessionPaymentIntentDataSetupFutureUsage, ProductData,
 };
 use stripe_core::payment_intent::{ListPaymentIntent, RetrievePaymentIntent};
 use stripe_core::refund::CreateRefund;
@@ -30,9 +29,10 @@ use crate::error::PaymentError;
 use crate::ids::{CustomerId, PaymentId, PaymentMethodId, SubscriptionId};
 use crate::money::Money;
 use crate::payment::PaymentProvider;
+use crate::subscriptions::Subscriptions;
 use crate::support::{chargeable_minor_units, segment};
 use crate::types::{
-    Billing, Checkout, CheckoutRequest, Notification, Page, PaymentPage, PaymentRecord,
+    Checkout, CheckoutRequest, Notification, Page, PaymentPage, PaymentRecord,
     PaymentState, RawNotification, SavedCard,
 };
 
@@ -76,73 +76,46 @@ impl Stripe {
         &self,
         request: &CheckoutRequest,
     ) -> Result<CreateCheckoutSession, PaymentError> {
-        let minor_units = chargeable_minor_units(&request.amount, self.max_minor_units)?;
-        let mut price = CreateCheckoutSessionLineItemsPriceData::new(currency_to_stripe(
-            request.amount.currency(),
-        )?);
-        price.unit_amount = Some(minor_units);
-        price.product_data = Some(ProductData::new(request.description.as_str()));
-        if request.billing == Billing::Monthly {
-            price.recurring =
-                Some(CreateCheckoutSessionLineItemsPriceDataRecurring::new(
-                    CreateCheckoutSessionLineItemsPriceDataRecurringInterval::Month,
-                ));
-        }
-        let mut item = CreateCheckoutSessionLineItems::new();
-        item.price_data = Some(price);
-        item.quantity = Some(1);
-        let metadata =
-            HashMap::from([(REFERENCE_KEY.to_owned(), request.reference.to_string())]);
-
-        let mut session = CreateCheckoutSession::new()
-            .line_items(vec![item])
-            .success_url(request.return_url.as_str())
-            .cancel_url(request.return_url.as_str())
-            .client_reference_id(request.reference.to_string());
+        let price = self.price(&request.amount, &request.description)?;
+        let mut payment = CreateCheckoutSessionPaymentIntentData::new();
+        payment.metadata = Some(reference_metadata(request.reference));
+        payment.setup_future_usage =
+            Some(CreateCheckoutSessionPaymentIntentDataSetupFutureUsage::OnSession);
+        let mut session = session(price, request.reference, &request.return_url)
+            .mode(CheckoutSessionMode::Payment)
+            .payment_intent_data(payment);
         session = match &request.buyer.customer {
             Some(customer) => session.customer(customer.as_str()),
-            None => session.customer_email(request.buyer.email.as_str()),
+            None => session
+                .customer_email(request.buyer.email.as_str())
+                .customer_creation(CreateCheckoutSessionCustomerCreation::Always),
         };
-        Ok(match request.billing {
-            Billing::Once => {
-                let mut payment = CreateCheckoutSessionPaymentIntentData::new();
-                payment.metadata = Some(metadata);
-                payment.setup_future_usage = Some(
-                    CreateCheckoutSessionPaymentIntentDataSetupFutureUsage::OnSession,
-                );
-                if request.buyer.customer.is_none() {
-                    session = session
-                        .customer_creation(CreateCheckoutSessionCustomerCreation::Always);
-                }
-                session
-                    .mode(CheckoutSessionMode::Payment)
-                    .payment_intent_data(payment)
-            }
-            Billing::Monthly => {
-                let mut subscription = CreateCheckoutSessionSubscriptionData::new();
-                subscription.metadata = Some(metadata);
-                session
-                    .mode(CheckoutSessionMode::Subscription)
-                    .subscription_data(subscription)
-            }
-        })
-    }
-}
-
-#[async_trait]
-impl PaymentProvider for Stripe {
-    fn name(&self) -> &'static str {
-        "stripe"
+        Ok(session)
     }
 
-    async fn start_checkout(
+    pub(super) fn price(
         &self,
-        request: &CheckoutRequest,
+        amount: &Money,
+        description: &str,
+    ) -> Result<CreateCheckoutSessionLineItemsPriceData, PaymentError> {
+        let minor_units = chargeable_minor_units(amount, self.max_minor_units)?;
+        let mut price = CreateCheckoutSessionLineItemsPriceData::new(currency_to_stripe(
+            amount.currency(),
+        )?);
+        price.unit_amount = Some(minor_units);
+        price.product_data = Some(ProductData::new(description));
+        Ok(price)
+    }
+
+    pub(super) async fn open(
+        &self,
+        session: CreateCheckoutSession,
+        reference: Uuid,
+        customer: Option<CustomerId>,
     ) -> Result<Checkout, PaymentError> {
-        let session = self
-            .checkout_request(request)?
+        let session = session
             .customize()
-            .request_strategy(idempotent(request.reference.to_string())?)
+            .request_strategy(idempotent(reference.to_string())?)
             .send(&self.client)
             .await
             .map_err(map_error)?;
@@ -156,15 +129,99 @@ impl PaymentProvider for Stripe {
         Ok(Checkout {
             url,
             payment: None,
-            customer: request.buyer.customer.clone(),
+            customer,
         })
+    }
+
+    /// A payment intent does not name its subscription: the invoice it paid does.
+    pub(super) async fn linked_to_subscription(
+        &self,
+        record: PaymentRecord,
+    ) -> Result<PaymentRecord, PaymentError> {
+        let filter = ListInvoicePaymentPayment {
+            payment_intent: Some(record.id.to_string()),
+            ..ListInvoicePaymentPayment::new(ListInvoicePaymentPaymentType::PaymentIntent)
+        };
+        let found = ListInvoicePayment::new()
+            .payment(filter)
+            .expand(vec!["data.invoice".to_owned()])
+            .send(&self.client)
+            .await
+            .map_err(map_error)?;
+        let parent = found.data.into_iter().find_map(|paid| match paid.invoice {
+            Expandable::Object(invoice) => invoice.parent?.subscription_details,
+            Expandable::Id(_) => None,
+        });
+        Ok(match parent {
+            Some(parent) => link(
+                record,
+                SubscriptionId::new(parent.subscription.id().as_str()),
+                parent.metadata.as_ref().and_then(reference_of),
+            ),
+            None => record,
+        })
+    }
+}
+
+fn link(
+    record: PaymentRecord,
+    subscription: SubscriptionId,
+    reference: Option<Uuid>,
+) -> PaymentRecord {
+    PaymentRecord {
+        subscription: Some(subscription),
+        reference: record.reference.or(reference),
+        ..record
+    }
+}
+
+pub(super) fn reference_metadata(reference: Uuid) -> HashMap<String, String> {
+    HashMap::from([(REFERENCE_KEY.to_owned(), reference.to_string())])
+}
+
+/// What both kinds of checkout session share.
+pub(super) fn session(
+    price: CreateCheckoutSessionLineItemsPriceData,
+    reference: Uuid,
+    return_url: &Url,
+) -> CreateCheckoutSession {
+    let mut item = CreateCheckoutSessionLineItems::new();
+    item.price_data = Some(price);
+    item.quantity = Some(1);
+    CreateCheckoutSession::new()
+        .line_items(vec![item])
+        .success_url(return_url.as_str())
+        .cancel_url(return_url.as_str())
+        .client_reference_id(reference.to_string())
+}
+
+#[async_trait]
+impl PaymentProvider for Stripe {
+    fn name(&self) -> &'static str {
+        "stripe"
+    }
+
+    fn subscriptions(&self) -> Option<&dyn Subscriptions> {
+        Some(self)
+    }
+
+    async fn start_checkout(
+        &self,
+        request: &CheckoutRequest,
+    ) -> Result<Checkout, PaymentError> {
+        self.open(
+            self.checkout_request(request)?,
+            request.reference,
+            request.buyer.customer.clone(),
+        )
+        .await
     }
 
     async fn handle_notification(
         &self,
         notification: &RawNotification<'_>,
     ) -> Result<Notification, PaymentError> {
-        self.receive(notification)
+        self.receive(notification).await
     }
 
     async fn get_payment(&self, id: &PaymentId) -> Result<PaymentRecord, PaymentError> {
@@ -173,7 +230,7 @@ impl PaymentProvider for Stripe {
             .send(&self.client)
             .await
             .map_err(map_error)?;
-        to_record(&intent)
+        self.linked_to_subscription(to_record(&intent)?).await
     }
 
     async fn refund(
@@ -190,15 +247,6 @@ impl PaymentProvider for Stripe {
         builder
             .customize()
             .request_strategy(idempotent(reference.to_string())?)
-            .send(&self.client)
-            .await
-            .map_err(map_error)?;
-        Ok(())
-    }
-
-    async fn cancel_subscription(&self, id: &SubscriptionId) -> Result<(), PaymentError> {
-        UpdateSubscription::new(segment(id.as_str())?)
-            .cancel_at_period_end(true)
             .send(&self.client)
             .await
             .map_err(map_error)?;
@@ -273,3 +321,5 @@ impl PaymentProvider for Stripe {
         Ok(PaymentPage { payments, next })
     }
 }
+
+test_utils::tests_file!("_tests/test_provider.rs");
