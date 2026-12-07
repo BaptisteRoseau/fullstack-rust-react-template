@@ -63,16 +63,18 @@ pages/ → components/ → design-system/ → hooks/ · utils/ · types/ · css/
 - `design-system/` may import `utils/`, `types/`, `css/`, `hooks/`, Radix. It may **never** import
   `api/`, `contexts/`, `components/`, `pages/` or `layouts/`. A primitive takes data as props.
 - `components/` may import `design-system/`, `api/domains/<domain>/`, `api/hooks/`, `contexts/`,
-  `hooks/`. Domain awareness is exactly what distinguishes it from the design system.
+  `hooks/`, and `router/constants.ts` for `PATHS`, never the routes. Domain awareness is exactly
+  what distinguishes it from the design system.
 - `pages/` may import everything. Routing concerns appear only here and in `router/`.
-- `api/` imports nothing from the UI layers, and layers internally too: only
-  `api/domains/<domain>/converters.ts` and `api/client.ts` may name anything from `api/generated/`,
-  and outside `src/api/**` a domain is reachable only through its barrel.
+- `api/` imports nothing from the UI layers, and layers internally too: only `api/client.ts`,
+  `api/errors.ts` and a domain's `converters.ts` and `<domain>.ts` may import `api/generated/`, a
+  domain never imports another one, and a domain is reachable only through its barrel.
 - **No page imports another page.** A page folder is private; its `index.ts` is its only surface.
   Shared UI moves up into `components/`.
 
-Both boundaries are enforced by `no-restricted-imports` in `eslint.config.cjs`. If you need to
-relax one, put the file in a different layer instead.
+These boundaries, and the full folder table of [src/README.md](../../../frontend/src/README.md), are
+enforced in `eslint.config.cjs` by `import/no-restricted-paths`, which resolves relative imports as
+well as `@/` ones. If you need to relax one, put the file in a different layer instead.
 
 ## 4. Name files by convention
 

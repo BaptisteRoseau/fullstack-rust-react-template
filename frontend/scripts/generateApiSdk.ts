@@ -32,9 +32,9 @@ The document it is built from, \`frontend/openapi.json\`, is a build artifact an
 This folder is: it is what \`tsc\`, Vite and Vitest import, and a frontend-only clone has no cargo to
 rebuild it.
 
-Import it only from \`src/api/**\` -- \`converters.ts\` for the wire types, \`<domain>.ts\` for the
-operations. ESLint blocks it everywhere else, except \`src/test-utils/**\`, whose MSW handlers must
-type their responses with the wire shapes.
+Import it only from \`src/api/client.ts\`, \`src/api/errors.ts\`, and a domain's \`converters.ts\` (the
+wire types) and \`<domain>.ts\` (the operations). ESLint blocks it everywhere else, except tests and
+\`src/test-utils/**\`, whose MSW handlers must type their responses with the wire shapes.
 `
 
 /**

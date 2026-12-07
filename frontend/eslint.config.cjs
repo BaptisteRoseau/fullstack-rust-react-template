@@ -1,5 +1,8 @@
 'use strict'
 
+const fs = require('fs')
+const path = require('path')
+
 const js = require('@eslint/js')
 const tsPlugin = require('@typescript-eslint/eslint-plugin')
 const tsParser = require('@typescript-eslint/parser')
@@ -51,6 +54,180 @@ const TEST_FILES = [
     'src/**/*.test.{ts,tsx}',
     'src/test-utils/**/*.{ts,tsx}',
     'src/**/__mocks__/**/*.{ts,tsx}',
+]
+
+// import/no-restricted-paths resolves every import, alias or relative, to the
+// file it reaches, so a `../../pages/Home` is caught like an `@/pages/Home`. Its
+// paths are absolute: the `except` globs are matched as written, unlike `from`.
+const SRC = path.join(__dirname, 'src')
+const src = (...parts) => path.join(SRC, ...parts)
+const listFolders = (dir) =>
+    fs
+        .readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+const SRC_FOLDERS = listFolders(SRC)
+const ROOT_FILES = fs
+    .readdirSync(SRC)
+    .filter((name) => /\.tsx?$/.test(name))
+    .map((name) => src(name))
+const PAGES = listFolders(src('pages'))
+const DOMAINS = listFolders(src('api/domains'))
+const foldersExcept = (...excluded) =>
+    SRC_FOLDERS.filter((folder) => !excluded.includes(folder)).map((folder) =>
+        src(folder),
+    )
+
+// The rows of the folder table in src/README.md. A row lists what the folder
+// may import; every other src/ folder is denied. `pages/`, `api/` and
+// `test-utils/` have zones of their own below.
+const LAYER_TABLE = {
+    'design-system': ['utils', 'types', 'css', 'hooks', 'img'],
+    components: [
+        'design-system',
+        'api',
+        'hooks',
+        'stores',
+        'contexts',
+        'constants',
+        'i18n',
+        'img',
+        'types',
+        'utils',
+    ],
+    layouts: ['components', 'design-system'],
+    router: ['pages', 'layouts', 'components'],
+    hooks: ['utils', 'types'],
+    utils: ['types', 'constants'],
+    stores: ['constants', 'i18n'],
+}
+
+const layerTableZones = Object.entries(LAYER_TABLE).map(
+    ([folder, allowed]) => ({
+        target: src(folder),
+        from: foldersExcept(
+            folder,
+            ...allowed,
+            ...(folder === 'components' ? ['router'] : []),
+        ),
+        message: `src/${folder} may only import ${allowed.join(', ')}. See src/README.md.`,
+    }),
+)
+
+const UI_FOLDERS = [
+    'components',
+    'contexts',
+    'css',
+    'design-system',
+    'hooks',
+    'i18n',
+    'img',
+    'layouts',
+    'pages',
+    'router',
+    'stores',
+    'test-utils',
+].filter((folder) => SRC_FOLDERS.includes(folder))
+
+const RESTRICTED_PATH_ZONES = [
+    ...layerTableZones,
+    {
+        target: src('components'),
+        from: src('router'),
+        except: ['./constants.ts'],
+        message:
+            'Components may import PATHS from @/router/constants only, never the routes.',
+    },
+    {
+        target: src('components'),
+        from: src('api'),
+        except: ['./domains', './hooks'],
+        message:
+            'Components reach the API through @/api/domains/<domain> or @/api/hooks/useApiXxx.',
+    },
+    {
+        target: src('api'),
+        from: UI_FOLDERS.map((folder) => src(folder)),
+        message: 'src/api imports nothing from the UI layers.',
+    },
+    {
+        target: src('api/hooks'),
+        from: [
+            src('api/generated'),
+            src('api/client.ts'),
+            src('api/errors.ts'),
+        ],
+        message: 'A hook reaches the backend only through a domain barrel.',
+    },
+    {
+        target: src('api/hooks'),
+        from: [src('api/domains/*/**')],
+        except: [src('api/domains/*/index.ts')],
+        message:
+            'A hook imports a domain through its barrel: @/api/domains/<domain>.',
+    },
+    {
+        target: [...foldersExcept('api', 'test-utils'), ...ROOT_FILES],
+        from: [src('api/domains/*/**'), src('api/hooks/*/**')],
+        except: [src('api/domains/*/index.ts'), src('api/hooks/*/index.ts')],
+        message:
+            'Import a domain through its barrel: @/api/domains/<domain>, or @/api/hooks/useApiXxx.',
+    },
+    {
+        target: [
+            ...foldersExcept('api', 'test-utils'),
+            ...ROOT_FILES,
+            src('api/hooks'),
+            ...DOMAINS.map((domain) =>
+                src('api/domains', domain, `!(converters|${domain}).ts`),
+            ),
+        ],
+        from: src('api/generated'),
+        message:
+            "Only api/client.ts, api/errors.ts and a domain's <domain>.ts and converters.ts may import api/generated.",
+    },
+    ...DOMAINS.map((domain) => ({
+        target: src('api/domains', domain),
+        from: src('api/domains'),
+        except: [`./${domain}`],
+        message: 'A domain never imports another domain.',
+    })),
+    ...PAGES.map((page) => ({
+        target: src('pages', page),
+        from: src('pages'),
+        except: [`./${page}`],
+        message:
+            'Pages must not import each other. Move shared code to src/components.',
+    })),
+    {
+        target: [
+            ...foldersExcept('pages', 'router', 'test-utils'),
+            ...ROOT_FILES,
+        ],
+        from: src('pages'),
+        message: 'Only src/router imports a page.',
+    },
+    {
+        target: src('router'),
+        from: [src('pages/*/**')],
+        except: [src('pages/*/index.ts')],
+        message: 'The router imports a page through its index.ts only.',
+    },
+    {
+        target: [
+            ...foldersExcept('test-utils'),
+            ...ROOT_FILES.filter((file) => file !== src('main.tsx')),
+        ],
+        from: src('test-utils'),
+        message: 'Test helpers stay out of the production code.',
+    },
+    {
+        target: src('main.tsx'),
+        from: src('test-utils'),
+        except: ['./enableMocking.ts'],
+        message:
+            'main.tsx may only import test-utils/enableMocking, which is dropped from production builds.',
+    },
 ]
 
 module.exports = [
@@ -145,7 +322,10 @@ module.exports = [
         files: TS_FILES,
         ignores: ['src/api/**'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: API_BOUNDARY_PATTERNS }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: API_BOUNDARY_PATTERNS },
+            ],
         },
     },
     {
@@ -197,6 +377,34 @@ module.exports = [
             'no-restricted-imports': [
                 'error',
                 { patterns: MOCK_BOUNDARY_PATTERNS },
+            ],
+        },
+    },
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        ignores: [...TEST_FILES, 'src/**/*.stories.tsx'],
+        rules: {
+            'import/no-restricted-paths': [
+                'error',
+                { basePath: __dirname, zones: RESTRICTED_PATH_ZONES },
+            ],
+        },
+    },
+    {
+        files: ['src/api/**/*.{ts,tsx}'],
+        ignores: [...TEST_FILES, 'src/api/errors.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: ['@lingui/*'],
+                            message:
+                                'src/api holds no UI text. Only useApiErrorMessage in api/errors.ts translates.',
+                        },
+                    ],
+                },
             ],
         },
     },

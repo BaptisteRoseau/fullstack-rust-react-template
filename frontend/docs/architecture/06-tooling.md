@@ -455,5 +455,11 @@ with than feature-first did:
 },
 ```
 
-These two rules are what stop the architecture eroding. Without them the layering is only a
+`no-restricted-imports` only matches import strings, so a relative path slips past it. The folder
+table of [src/README.md](../../src/README.md), the page and domain boundaries and the `api/`
+layers are therefore also checked with `import/no-restricted-paths`, which resolves each import to
+the file it reaches. Its zones are built in `eslint.config.cjs` from the folders that exist: one
+per page, one per domain, one per row of the table.
+
+These rules are what stop the architecture eroding. Without them the layering is only a
 convention.

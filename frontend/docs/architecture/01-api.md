@@ -261,7 +261,11 @@ Return SWR's result object untouched. Do not destructure and rewrap.
 - anything below a barrel is unreachable outside `src/api/**` — `@/api/domains/<domain>/<file>` and
   `@/api/hooks/useApiXxx/<file>` alike. The two barrels, `@/api/domains/<domain>` and
   `@/api/hooks/useApiXxx`, are the public names;
-- `src/design-system/**` may not touch `@/api/*` at all.
+- `src/design-system/**` may not touch `@/api/*` at all;
+- inside `src/api/`, `import/no-restricted-paths` resolves each import to its file: hooks reach a
+  domain only through its barrel, a domain never imports another one, `generated/` is imported
+  only by `client.ts`, `errors.ts`, `<domain>.ts` and `converters.ts`, and no UI folder is
+  reachable. Relative imports are checked like `@/` ones.
 
 ---
 

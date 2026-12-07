@@ -44,10 +44,9 @@ service or an application context.
 > `src/features/<domain>/{api,components,hooks,types}` with an ESLint-enforced
 > `shared → features → app` dependency rule.
 >
-> Know what you give up: feature-first makes a domain's boundary explicit and mechanically
-> enforceable. Layer-first does not — nothing stops `pages/Catalog` from importing
-> `pages/Settings`. The discipline in [Layering rules](#layering-rules) is a convention backed by
-> review, not by the linter. In exchange you get one obvious home for every file, a single
+> Know what you give up: feature-first makes a domain's boundary explicit by its folder layout.
+> Layer-first draws it in the linter instead: `eslint.config.cjs` builds one zone per page and per
+> domain, so `pages/Catalog` cannot import `pages/Settings`. In exchange you get one obvious home for every file, a single
 > design-system boundary, and no debate about which feature a shared thing belongs to.
 
 ---
@@ -147,8 +146,10 @@ Dependencies flow **downwards only**. A module may import from any layer below i
 ```
 
 Inside `src/api/` the same rule applies downwards: `hooks/` binds SWR to a domain's fetchers, a
-domain converts wire types to its own, and only `api/domains/<domain>/converters.ts` and
-`api/client.ts` may name anything from `api/generated/`. ESLint enforces both boundaries.
+domain converts wire types to its own, and only `api/client.ts`, `api/errors.ts` and a domain's
+`converters.ts` and `<domain>.ts` may import `api/generated/`. ESLint enforces both boundaries, on
+relative imports as well as `@/` ones; see [src/README.md](../../src/README.md) for the folder table
+it checks.
 
 - **`design-system/`** may import `utils/`, `types/`, `css/`, `hooks/`, Radix. It may **never**
   import `api/`, `contexts/`, or anything from `components/` or `pages/`. If a primitive needs data,

@@ -19,9 +19,18 @@ api/
 ```
 
 Nothing above `src/api/` may name a wire type from `generated/`: import the domain type from
-`@/api/domains/<domain>` or call `@/api/hooks/useApiXxx` instead. ESLint enforces it, and
-`src/test-utils/**` is the one exception (its MSW handlers must type responses with the wire
-shape).
+`@/api/domains/<domain>` or call `@/api/hooks/useApiXxx` instead. `src/test-utils/**` and test
+files are the exception (MSW handlers must type responses with the wire shape).
+
+ESLint enforces these layers, on relative imports as well as `@/` ones:
+
+- `generated/` is imported only by `client.ts`, `errors.ts`, and a domain's `<domain>.ts` and
+  `converters.ts`.
+- `hooks/` imports a domain only through its `index.ts`, and never `generated/`, `client.ts` or
+  `errors.ts`.
+- A domain never imports another domain.
+- `api/` imports no UI folder, and no `@lingui/*` package except in `errors.ts`, whose
+  `useApiErrorMessage` translates error codes.
 
 A domain's `index.ts` never exports `converters.ts` — nothing outside the domain folder may see a
 converter directly.

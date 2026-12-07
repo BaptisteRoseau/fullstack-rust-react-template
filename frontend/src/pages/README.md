@@ -1,8 +1,9 @@
 # pages
 
 One folder per route. A page folder is private: nothing outside it may import from its
-`components/`, `hooks/` or `sections/`, and no page imports another page — ESLint enforces both.
-Only `index.ts` is the public surface, used by `src/router/routes.tsx`.
+`components/`, `hooks/` or `sections/`, and no page imports another page, by barrel, deep path or
+relative path — ESLint enforces both. Only `index.ts` is the public surface, imported by
+`src/router/` alone (and by tests).
 
 ```txt
 pages/
