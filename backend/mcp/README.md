@@ -5,7 +5,7 @@ The Model Context Protocol layer. Exposes part of the backend as **tools** that 
 [api](../api) mounts.
 
 It sits next to `api`, not below it: both turn [app_core](../app_core) and the service crates
-into a protocol. See the layer rule in [crates/README.md](../README.md).
+into a protocol. See the layer rule in [backend/README.md](../README.md).
 
 ```txt
                        ┌─ api  (HTTP + OpenAPI) ─┐
@@ -23,7 +23,7 @@ into a protocol. See the layer rule in [crates/README.md](../README.md).
 Everything else stays private: the tools, the `ServerHandler`, `McpError` and `rmcp`. This way,
 everything an MCP client can reach is listed in one file, [server.rs](src/server.rs).
 
-`McpError` breaks the error convention of [crates/README.md](../README.md) on purpose. It never
+`McpError` breaks the error convention of [backend/README.md](../README.md) on purpose. It never
 leaves the crate, because MCP reports a tool failure inside the protocol response, not as a Rust
 error.
 

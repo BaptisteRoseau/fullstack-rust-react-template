@@ -1,6 +1,6 @@
 # Cache
 
-The key/value cache interface. See [crates/README.md](../README.md) for the service-crate
+The key/value cache interface. See [backend/README.md](../README.md) for the service-crate
 shape this crate follows.
 
 Two backends implement the [`Cache`](src/cache.rs) trait:

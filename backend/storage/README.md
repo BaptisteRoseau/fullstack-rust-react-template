@@ -1,6 +1,6 @@
 # Storage
 
-The blob and file interface. See [crates/README.md](../README.md) for the service-crate
+The blob and file interface. See [backend/README.md](../README.md) for the service-crate
 shape this crate follows.
 
 One backend implements the [`Storage`](src/storage.rs) trait: `backends::s3::S3`, an

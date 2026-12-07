@@ -44,7 +44,7 @@ rust-tests:
     - source <(cargo llvm-cov show-env --sh)
     - cargo llvm-cov clean --workspace
     - cargo test --workspace --all-features
-    - cargo llvm-cov report --ignore-filename-regex='crates/(models/|logging)' --cobertura --output-path rust-coverage.xml
+    - cargo llvm-cov report --ignore-filename-regex='backend/(models/|logging)' --cobertura --output-path rust-coverage.xml
     - ./scripts/build_openapi.sh
     - mv openapi.json frontend/openapi.json
   artifacts:
@@ -86,7 +86,7 @@ rust-unused-dependencies:
   script:
     - cargo machete
 
-# Fails when crates/database/src/generated_models.rs is out of date.
+# Fails when backend/database/src/generated_models.rs is out of date.
 # Regenerates the models from a blank database and fails when the committed
 # file differs. The database container publishes its port on the dind service.
 # The database image builds from the layers app-postgres-image cached.
@@ -103,7 +103,7 @@ rust-generated-models:
     - !reference [.postgres-image-changed, rules]
     - changes:
         paths:
-          - crates/database/src/generated_models.rs
+          - backend/database/src/generated_models.rs
           - scripts/build_database_rust_models.sh
         compare_to: refs/heads/$CI_DEFAULT_BRANCH
   script:
@@ -114,4 +114,4 @@ rust-generated-models:
       --file infrastructure/docker/app_postgres/Dockerfile --tag app_postgres:latest .
     - ln -sf .env.dev .env
     - ./scripts/build_database_rust_models.sh
-    - git diff --exit-code -- crates/database/src/generated_models.rs
+    - git diff --exit-code -- backend/database/src/generated_models.rs

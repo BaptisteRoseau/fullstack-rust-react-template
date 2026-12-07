@@ -1,6 +1,6 @@
 ---
 name: backend-unit-test-location
-description: Use when adding, moving or reviewing a #[cfg(test)] unit test in a Rust src/ file under crates/.
+description: Use when adding, moving or reviewing a #[cfg(test)] unit test in a Rust src/ file under backend/.
 ---
 
 # Where Rust unit tests live
@@ -12,7 +12,7 @@ This costs nothing in visibility. Rust privacy follows the **module tree**, not 
 `mod tests;` declared inside `foo.rs` is a child of `foo` and sees everything private in it, no
 matter where `#[path]` puts the body.
 
-This covers unit tests only. For `crates/*/tests/`, use Skill(backend-trait-test).
+This covers unit tests only. For `backend/*/tests/`, use Skill(backend-trait-test).
 
 ## 1. Move the test code
 
@@ -52,7 +52,7 @@ test_utils = { path = "../test_utils" }
 
 It must be a regular dependency, not a dev-dependency: the invocation sits outside any `cfg`, so it
 has to resolve in non-test builds too, where it expands to nothing. See
-[test_utils](../../../crates/test_utils/README.md).
+[test_utils](../../../backend/test_utils/README.md).
 
 ## Notes
 
@@ -61,7 +61,7 @@ has to resolve in non-test builds too, where it expands to nothing. See
 - Drop any `TESTS` banner comment. The `tests_file!` line is signal enough.
 - Move a commented-out test block **as-is**, still commented. Do not uncomment or repair it while
   relocating.
-- Never reorganise `crates/*/tests/` here.
+- Never reorganise `backend/*/tests/` here.
 
 ## Checklist
 

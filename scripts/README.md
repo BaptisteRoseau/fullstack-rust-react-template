@@ -103,7 +103,7 @@ Every `build_*.sh` script is used to build either the docker containers, the bac
 ### The frontend API SDK
 
 [`build_frontend_api_sdk.sh`](./build_frontend_api_sdk.sh) regenerates `frontend/src/api/generated/`
-from the OpenAPI document the `api` crate emits. Run it after any change under `crates/api`, and
+from the OpenAPI document the `api` crate emits. Run it after any change under `backend/api`, and
 commit the generated folder — `frontend/openapi.json` is a build artifact and is gitignored.
 
 [`test_openapi.sh`](./test_openapi.sh) is the matching gate: it fails when the committed SDK no

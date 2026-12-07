@@ -37,12 +37,12 @@ the step-by-step: the suite file, one file per backend, the `Cargo.toml` stanza 
 
 | Crate | Trait | Backends run against the suite |
 | --- | --- | --- |
-| `crates/cache` | `Cache` | `Redis`, `HashMapCache` |
-| `crates/database` | `Database` | `Postgres`, `MockDatabase` |
-| `crates/storage` | `Storage` | `S3` (Garage) |
-| `crates/authenticator` | `Authenticator` | `Keycloak` — two suites, `trials_shared`, a context |
+| `backend/cache` | `Cache` | `Redis`, `HashMapCache` |
+| `backend/database` | `Database` | `Postgres`, `MockDatabase` |
+| `backend/storage` | `Storage` | `S3` (Garage) |
+| `backend/authenticator` | `Authenticator` | `Keycloak` — two suites, `trials_shared`, a context |
 
-`crates/cache/tests` is the smallest complete example.
+`backend/cache/tests` is the smallest complete example.
 
 ## Skills
 

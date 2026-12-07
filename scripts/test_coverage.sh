@@ -6,7 +6,7 @@ cd "$GIT_ROOT"
 
 # Backend
 cargo llvm-cov --color always --no-fail-fast --show-missing-lines \
-    --ignore-filename-regex='crates/(models/|logging)'
+    --ignore-filename-regex='backend/(models/|logging)'
 
 # Frontend
 # `bun test` is bun's own runner: it would also pick up the Playwright specs

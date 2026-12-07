@@ -8,7 +8,7 @@ FROM chef AS planner
 
 COPY tools/ ./tools/
 COPY Cargo.toml Cargo.lock ./
-COPY crates/ ./crates/
+COPY backend/ ./backend/
 RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
@@ -37,7 +37,7 @@ RUN cargo chef cook \
 
 COPY tools/ ./tools/
 COPY Cargo.toml Cargo.lock ./
-COPY crates/ ./crates/
+COPY backend/ ./backend/
 RUN cargo build \
     --release \
     --locked \

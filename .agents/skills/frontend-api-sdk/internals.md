@@ -31,7 +31,7 @@ Do not "fix" these by undoing them.
   `std::env::args()` and `CliConfig` has a positional argument, so a path passed to
   `build_openapi.sh` is swallowed by the config parser. The generator always writes
   `./openapi.json`; the shell script moves it. Do not modify `tools/openapi_generator` or
-  `crates/config` to work around this.
+  `backend/config` to work around this.
 - **The cargo half runs under `env -i`.** Config values reach the document — `servers`, and
   `openIdConnectUrl` under `securitySchemes` — so a developer with those variables exported would
   otherwise generate an SDK nobody else reproduces. The scrub must still forward

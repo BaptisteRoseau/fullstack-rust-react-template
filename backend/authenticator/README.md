@@ -68,13 +68,13 @@ Notes worth knowing before changing anything here:
 
 ## Configuration
 
-Read from `config.authenticator` (see `crates/config`): `issuer_url`, `audiences`,
+Read from `config.authenticator` (see `backend/config`): `issuer_url`, `audiences`,
 `client_id`, `client_secret`, `redirect_url`. Cookie and redirect policy are *not* the
 authenticator's business — they belong to the API layer and live in `config.api`.
 
 ## Testing
 
-See [crates/README.md](../README.md) for the unit vs. integration split. Integration
+See [backend/README.md](../README.md) for the unit vs. integration split. Integration
 tests run against a real Keycloak container — see [tests/README.md](./tests/README.md).
 
 ## Skills

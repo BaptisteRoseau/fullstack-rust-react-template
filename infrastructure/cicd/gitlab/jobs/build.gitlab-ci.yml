@@ -62,7 +62,7 @@ app-backend-image:
     - !reference [.rust-dependencies-changed, rules]
     - changes:
         paths:
-          - crates/**/*
+          - backend/**/*
           - infrastructure/docker/app_backend/**/*
           - tools/**/*
         compare_to: refs/heads/$CI_DEFAULT_BRANCH

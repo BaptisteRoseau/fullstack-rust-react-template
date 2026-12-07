@@ -1,6 +1,6 @@
 ---
 name: backend-add-core-function
-description: Use when adding or changing a business rule, a domain model or a function in crates/app_core, or when an endpoint or MCP tool needs logic that does not exist yet.
+description: Use when adding or changing a business rule, a domain model or a function in backend/app_core, or when an endpoint or MCP tool needs logic that does not exist yet.
 ---
 
 # Add an app_core function
@@ -9,8 +9,8 @@ description: Use when adding or changing a business rule, a domain model or a fu
 skips — an access check, a model conversion — is skipped by every entry point at
 once, and the compiler does not notice.
 
-Read [crates/app_core/README.md](../../../crates/app_core/README.md) first for the models and the
-access checks, and [crates/README.md](../../../crates/README.md) for the layer rule.
+Read [backend/app_core/README.md](../../../backend/app_core/README.md) first for the models and the
+access checks, and [backend/README.md](../../../backend/README.md) for the layer rule.
 
 ```txt
 api / mcp models  --From<app_core::models::X>-->  protocol contract
@@ -20,17 +20,17 @@ app_core::models  --TryFrom<database row>, From<X> for database input-->  databa
 
 ## 1. Pick the domain module
 
-Add the function to the module of its domain concept: [user.rs](../../../crates/app_core/src/user.rs),
-[api_key.rs](../../../crates/app_core/src/api_key.rs). A module is a set of free functions, never a
+Add the function to the module of its domain concept: [user.rs](../../../backend/app_core/src/user.rs),
+[api_key.rs](../../../backend/app_core/src/api_key.rs). A module is a set of free functions, never a
 struct with methods. For a new concept, create `src/<domain>.rs`, declare it `pub mod <domain>;`
-in [lib.rs](../../../crates/app_core/src/lib.rs), and add it to the `Public surface` list of the
+in [lib.rs](../../../backend/app_core/src/lib.rs), and add it to the `Public surface` list of the
 README.
 
 ## 2. Write the models first
 
 Inputs and outputs are `app_core::models` structs, never `database::models` rows. Add one file per
-struct under [src/models](../../../crates/app_core/src/models) and re-export it from `mod.rs`.
-[models/user.rs](../../../crates/app_core/src/models/user.rs) is the reference to copy.
+struct under [src/models](../../../backend/app_core/src/models) and re-export it from `mod.rs`.
+[models/user.rs](../../../backend/app_core/src/models/user.rs) is the reference to copy.
 
 - The model converts **from** the row it is read from. Use `TryFrom` when a column needs parsing,
   such as the `permissions` JSON:
@@ -45,7 +45,7 @@ struct under [src/models](../../../crates/app_core/src/models) and re-export it 
 
 - An input model converts **into** the database input it is written as:
   `impl From<UserUpdate> for database::models::UserPatch`. See
-  [models/user_update.rs](../../../crates/app_core/src/models/user_update.rs).
+  [models/user_update.rs](../../../backend/app_core/src/models/user_update.rs).
 - Never call `build_patch` or a patch's `execute`: they are private to `database`. Fill the
   `<Struct>Patch` fields and pass the patch to the `Database` trait.
 - Never write the conversion to an `api` or `mcp` model here. The upper layer writes
@@ -53,7 +53,7 @@ struct under [src/models](../../../crates/app_core/src/models) and re-export it 
 
 ## 3. Write the function
 
-Copy the shape of `get_api_key` in [api_key.rs](../../../crates/app_core/src/api_key.rs):
+Copy the shape of `get_api_key` in [api_key.rs](../../../backend/app_core/src/api_key.rs):
 
 ```rust
 /// Reads one key. A key the caller does not own answers `NotFound`.
@@ -80,7 +80,7 @@ pub async fn get_api_key(
 
 A function reading or changing stored data on behalf of someone takes `caller: &Caller` from
 `authenticator` and checks access itself, with `ensure_owner` from
-[access.rs](../../../crates/app_core/src/access.rs) or a new check written there.
+[access.rs](../../../backend/app_core/src/access.rs) or a new check written there.
 
 - A refusal answers `AppCoreError::NotFound`, the same as a missing object, so a caller cannot learn
   that someone else's object exists.
@@ -93,12 +93,12 @@ Never leave the check to the handler or the tool: the other entry point would sk
 
 ## 5. Test it
 
-Write the tests under [crates/app_core/tests](../../../crates/app_core/tests), through the public
+Write the tests under [backend/app_core/tests](../../../backend/app_core/tests), through the public
 functions, on the in-memory `MockDatabase` from `database::testing`.
-[tests/access.rs](../../../crates/app_core/tests/access.rs) holds the access checks: add an
+[tests/access.rs](../../../backend/app_core/tests/access.rs) holds the access checks: add an
 "allows the owner" and a "hides other users" test for each new function taking a caller. Other
 behaviour goes in a file named after the module, such as
-[tests/user.rs](../../../crates/app_core/tests/user.rs).
+[tests/user.rs](../../../backend/app_core/tests/user.rs).
 
 A test that needs a private item is a unit test: Skill(backend-unit-test-location).
 

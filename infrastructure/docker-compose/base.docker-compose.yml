@@ -38,7 +38,7 @@ services:
       - net
     container_name: app_migration
     volumes:
-      - ${GIT_ROOT:-../..}/crates/database/migrations/:/migrations:ro
+      - ${GIT_ROOT:-../..}/backend/database/migrations/:/migrations:ro
     environment:
       DATABASE_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DATABASE}?sslmode=disable"
 

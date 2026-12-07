@@ -41,7 +41,7 @@ Everything external â€” the identity provider, the cache, blob storage, email â€
 its own crate. The layers depend on the trait, never on a concrete backend, and each backend is
 behind a Cargo feature.
 
-Details: [crates/README.md](../crates/README.md).
+Details: [backend/README.md](../backend/README.md).
 
 ## Frontend layers
 
@@ -68,23 +68,23 @@ What happens, in order, and where the code is.
    [`api/client.ts`](../frontend/src/api/client.ts). The client attaches cookies and adds the `/api`
    prefix.
 3. **Middlewares run, outside in.** Declared in
-   [`routes/middlewares.rs`](../crates/api/src/routes/middlewares.rs), the first layer declared is
+   [`routes/middlewares.rs`](../backend/api/src/routes/middlewares.rs), the first layer declared is
    the outermost: sensitive headers are masked, a request id is generated and echoed back, the
    tracing span opens, CORS is checked against the configured frontend origin, the path is
    normalised, the timeout starts, the body is decompressed, and finally the rate limiter runs.
-4. **The router matches.** [`routes/router.rs`](../crates/api/src/routes/router.rs) nests the whole
+4. **The router matches.** [`routes/router.rs`](../backend/api/src/routes/router.rs) nests the whole
    typed API under `/api` and merges the Swagger UI.
-5. **Extractors resolve the caller.** [`extractors/user.rs`](../crates/api/src/extractors/user.rs)
+5. **Extractors resolve the caller.** [`extractors/user.rs`](../backend/api/src/extractors/user.rs)
    reads the credential from an `Authorization` header or the `access_token` cookie, and asks the
    `Authenticator` to turn it into a `Caller`.
-6. **The endpoint runs.** Handlers live in `crates/api/src/endpoints/<name>/`. A handler reads input,
+6. **The endpoint runs.** Handlers live in `backend/api/src/endpoints/<name>/`. A handler reads input,
    calls `app_core`, and returns a typed response. It contains no business logic. See
-   [endpoints/README.md](../crates/api/src/endpoints/README.md).
+   [endpoints/README.md](../backend/api/src/endpoints/README.md).
 7. **`app_core` applies the rules**, using the traits it was given through `AppState`:
    `Database`, `Cache`, `Storage`, `Authenticator`.
 8. **The response travels back out** through the same middlewares in reverse, so it is compressed,
    logged and given its request id.
-9. **Errors become HTTP.** [`error/response.rs`](../crates/api/src/error/response.rs) maps each error
+9. **Errors become HTTP.** [`error/response.rs`](../backend/api/src/error/response.rs) maps each error
    to a status and a stable error id. An expired token becomes `401`, which is the signal the
    frontend uses to refresh silently.
 
@@ -100,9 +100,9 @@ Every handler shares one `AppState` holding the traits and the read-only `Config
 
 | Area | Entry point |
 | --- | --- |
-| Backend crates | [crates/README.md](../crates/README.md) |
-| HTTP endpoints | [crates/api/src/endpoints/README.md](../crates/api/src/endpoints/README.md) |
-| Configuration | [crates/config/README.md](../crates/config/README.md) |
+| Backend crates | [backend/README.md](../backend/README.md) |
+| HTTP endpoints | [backend/api/src/endpoints/README.md](../backend/api/src/endpoints/README.md) |
+| Configuration | [backend/config/README.md](../backend/config/README.md) |
 | Frontend | [frontend/README.md](../frontend/README.md) |
 | Frontend architecture | [frontend/docs/architecture](../frontend/docs/architecture/README.md) |
 | Build, test and lint | [scripts/README.md](../scripts/README.md) |

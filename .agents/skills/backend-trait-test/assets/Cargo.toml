@@ -1,4 +1,4 @@
-// Merge into `crates/<mycrate>/Cargo.toml`. One [[test]] stanza per file in
+// Merge into `backend/<mycrate>/Cargo.toml`. One [[test]] stanza per file in
 // tests/backends/. Delete these two lines.
 
 [package]

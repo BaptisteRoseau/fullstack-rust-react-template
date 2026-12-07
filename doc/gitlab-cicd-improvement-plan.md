@@ -22,7 +22,7 @@ changes, why, and how to know it is done.
 
 The pipeline has never run on a GitLab instance. These failures are known before it does:
 
-- **Integration tests connect to `127.0.0.1`.** The four `crates/*/tests/backends/*.rs` fixtures
+- **Integration tests connect to `127.0.0.1`.** The four `backend/*/tests/backends/*.rs` fixtures
   (`cache`, `authenticator`, `storage`, `database`) build their URL from `127.0.0.1`. Under
   Docker-in-Docker the containers listen on the `docker` host, so every integration test fails.
   Use the host testcontainers reports (`container.get_host()`) instead.

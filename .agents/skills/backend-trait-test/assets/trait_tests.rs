@@ -1,4 +1,4 @@
-//! Copy to `crates/<mycrate>/tests/trait_tests.rs`.
+//! Copy to `backend/<mycrate>/tests/trait_tests.rs`.
 //! Replace `mycrate` / `MyTrait` / `Subject`. Delete this header.
 
 use mycrate::MyTrait;

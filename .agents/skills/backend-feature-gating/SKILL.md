@@ -8,7 +8,7 @@ description: Use when adding a backend under a trait crate's src/backends/, crea
 Every backend under a trait crate's `src/backends/` sits behind a Cargo feature that is **off by
 default**. A crate that only needs the trait must not pull in a Redis client, sqlx or an AWS SDK.
 
-See [crates/README.md](../../../crates/README.md) for the service-crate layout.
+See [backend/README.md](../../../backend/README.md) for the service-crate layout.
 
 A wrong gate does not fail CI. `test_lint_backend.sh` and `test_units.sh` both pass `--all-features`, so the
 build that breaks is the one nobody runs.
@@ -66,7 +66,7 @@ A crate that names the **concrete type** must turn the feature on for that depen
 only uses the trait must not.
 
 - Constructs the type in normal code, such as
-  [crates/binaries/backend](../../../crates/binaries/backend): enable it under `[dependencies]`.
+  [backend/binaries/backend](../../../backend/binaries/backend): enable it under `[dependencies]`.
 - Uses the backend only as a test double, such as `HashMapCache` standing in for a real cache in
   another crate's tests: enable it under `[dev-dependencies]`, never `[dependencies]`.
 

@@ -1,4 +1,4 @@
-//! Copy to `crates/<mycrate>/tests/backends/<backend>.rs` for a backend that
+//! Copy to `backend/<mycrate>/tests/backends/<backend>.rs` for a backend that
 //! starts no service (an in-process backend, or a `testing::Mock*` double).
 //! Replace the names. Delete this header, keep the first line as the `//!` doc.
 

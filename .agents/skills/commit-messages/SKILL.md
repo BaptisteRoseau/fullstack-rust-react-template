@@ -57,7 +57,7 @@ needed and what it makes possible. Use bullets for several related changes.
 
 A change to the HTTP API contract — **removing**, **renaming** or **changing the type of** a field
 or enum key — must be listed with an `API:` prefix. See
-[endpoints/README.md](../../../crates/api/src/endpoints/README.md).
+[endpoints/README.md](../../../backend/api/src/endpoints/README.md).
 
 ```txt
 update(api): return the user's groups from /auth/me

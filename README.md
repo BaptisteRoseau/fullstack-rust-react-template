@@ -21,7 +21,7 @@ What you get out of the box:
   MSW mocks, Storybook and tests — see [frontend/docs/architecture](./frontend/docs/architecture).
 - Metrics, dashboards, structured logging, an OpenAPI document and Swagger UI.
 - An MCP endpoint exposing part of the backend to assistants as callable tools —
-  see [crates/mcp](./crates/mcp).
+  see [backend/mcp](./backend/mcp).
 - Scripts for building, linting, unit tests, coverage, CVE and license checks, plus git hooks.
 
 Remaining work is tracked in [TODO.md](./TODO.md).
@@ -96,7 +96,7 @@ inside it. Read it before working there, together with those of its parents.
 
 ```txt
 .
-├── crates/            # The Rust backend, one crate per layer or capability
+├── backend/           # The Rust backend, one crate per layer or capability
 ├── frontend/          # React 19 + TypeScript single-page app
 ├── infrastructure/    # Dockerfiles, Compose fragments, Keycloak realm, Prometheus config
 ├── scripts/           # build_*.sh and test_*.sh helpers, and the git hooks
@@ -107,7 +107,7 @@ inside it. Read it before working there, together with those of its parents.
 
 | Where | Start with |
 | --- | --- |
-| Backend | [crates/README.md](./crates/README.md) |
+| Backend | [backend/README.md](./backend/README.md) |
 | Frontend | [frontend/README.md](./frontend/README.md) |
 | Architecture deep dives | [doc/README.md](./doc/README.md) |
 | Frontend architecture | [frontend/docs/architecture](./frontend/docs/architecture/README.md) |

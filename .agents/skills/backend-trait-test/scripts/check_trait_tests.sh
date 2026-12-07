@@ -8,7 +8,7 @@ cd "$GIT_ROOT"
 # Usage: .claude/skills/backend-trait-test/scripts/check_trait_tests.sh <crate>
 
 CRATE=${1:?usage: check_trait_tests.sh <crate>}
-DIR="crates/$CRATE"
+DIR="backend/$CRATE"
 TOML="$DIR/Cargo.toml"
 
 [ -d "$DIR/src/backends" ] || { echo "$CRATE has no src/backends — this skill does not apply."; exit 0; }

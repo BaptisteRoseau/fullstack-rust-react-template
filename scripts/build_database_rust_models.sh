@@ -61,9 +61,9 @@ fi
 
 echo "Starting SQLx migrations"
 DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DATABASE}?sslmode=disable"
-sqlx migrate run  --no-dotenv --database-url "$DATABASE_URL" --source "$GIT_ROOT/crates/database/migrations"
+sqlx migrate run  --no-dotenv --database-url "$DATABASE_URL" --source "$GIT_ROOT/backend/database/migrations"
 
-DEST_FILE="./crates/database/src/generated_models.rs"
+DEST_FILE="./backend/database/src/generated_models.rs"
 
 echo "Generating models"
 chmod +w "$DEST_FILE"

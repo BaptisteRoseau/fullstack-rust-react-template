@@ -33,7 +33,7 @@ trait, never on a concrete backend.
 ## Directory
 
 ```txt
-crates/
+backend/
 ├── api/                  # HTTP layer: routes, endpoints, extractors, middlewares
 ├── mcp/                  # Model Context Protocol layer: the tools assistants can call
 ├── app_core/             # Business logic. The only place domain rules live
@@ -90,7 +90,7 @@ existing file.
 **Errors** are `thiserror` enums, named after the crate in CamelCase, and live in `error.rs`:
 
 ```rust
-// crates/my_crate/src/error.rs
+// backend/my_crate/src/error.rs
 #[derive(Debug, thiserror::Error)]
 pub enum MyCrateError { /* ... */ }
 ```

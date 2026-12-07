@@ -12,8 +12,8 @@ extracts input, sets/clears cookies, routes, and converts errors.
 ## Authentication logic — `authenticator` crate
 
 Both roles sit behind a single trait,
-[`Authenticator`](../../crates/authenticator/src/authenticator.rs), implemented by one
-backend, [`backends::Keycloak`](../../crates/authenticator/src/backends/keycloak/). The
+[`Authenticator`](../../backend/authenticator/src/authenticator.rs), implemented by one
+backend, [`backends::Keycloak`](../../backend/authenticator/src/backends/keycloak/). The
 OAuth half is built on the [`oauth2`](https://docs.rs/oauth2) v5 crate. `AppState` holds it
 as `Arc<dyn Authenticator>`, like every other service the API depends on.
 
@@ -43,10 +43,10 @@ Notes:
 
 ## HTTP endpoints — `api` crate
 
-[`crates/api/src/endpoints/auth/`](../../crates/api/src/endpoints/auth/) — handlers in
+[`backend/api/src/endpoints/auth/`](../../backend/api/src/endpoints/auth/) — handlers in
 `endpoints.rs`, request/response types in `models.rs`. They follow the project's utoipa
 endpoint convention and are registered in
-[`crates/api/src/routes/router.rs`](../../crates/api/src/routes/router.rs).
+[`backend/api/src/routes/router.rs`](../../backend/api/src/routes/router.rs).
 
 | Endpoint | Behaviour |
 | --- | --- |
@@ -60,7 +60,7 @@ endpoint convention and are registered in
 
 ### Cookies
 
-Set in [`endpoints.rs`](../../crates/api/src/endpoints/auth/endpoints.rs) via `axum-extra`'s
+Set in [`endpoints.rs`](../../backend/api/src/endpoints/auth/endpoints.rs) via `axum-extra`'s
 `CookieJar`:
 
 - `access_token` and `refresh_token`
@@ -74,7 +74,7 @@ same-origin paths (starting with `/`) to avoid open redirects.
 
 ## Reading the token — extractor
 
-[`crates/api/src/extractors/user.rs`](../../crates/api/src/extractors/user.rs) resolves the
+[`backend/api/src/extractors/user.rs`](../../backend/api/src/extractors/user.rs) resolves the
 `Caller` from either:
 
 1. the `Authorization: Bearer <token>` header (API keys / machine clients), or
@@ -84,21 +84,21 @@ This lets cookie-authenticated browser calls and header-based clients coexist.
 
 ## Error mapping — silent refresh hinge
 
-[`crates/api/src/error/response.rs`](../../crates/api/src/error/response.rs) maps an **expired
+[`backend/api/src/error/response.rs`](../../backend/api/src/error/response.rs) maps an **expired
 token** to **`401 TokenExpired`** (previously it fell through to a `500`). This 401 is exactly
 what the frontend interceptor watches for to perform a silent refresh. Other JWT failures
 (invalid signature/subject/issuer) map to `403`.
 
 ## CORS
 
-[`routes/middlewares.rs`](../../crates/api/src/routes/middlewares.rs) builds a CORS layer that
+[`routes/middlewares.rs`](../../backend/api/src/routes/middlewares.rs) builds a CORS layer that
 reflects the configured frontend origin and sets `allow_credentials(true)` — a wildcard origin
 is rejected by browsers on credentialed (cookie) requests.
 
 ## Wiring
 
 The `Keycloak` backend is constructed in
-[`crates/binaries/backend/src/program.rs`](../../crates/binaries/backend/src/program.rs) and
+[`backend/binaries/backend/src/program.rs`](../../backend/binaries/backend/src/program.rs) and
 held in `AppState` as `Arc<dyn Authenticator>`, next to the shared `Arc<Config>` the
 handlers read the cookie and redirect policy from. See
 [configuration.md](./configuration.md) for the settings it reads.

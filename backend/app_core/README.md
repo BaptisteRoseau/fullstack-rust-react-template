@@ -3,12 +3,12 @@
 The business logic layer. This is the only crate allowed to hold domain rules: given the
 data, what is the right thing to do.
 
-See [crates/README.md](../README.md) for the layer rule: `app_core` may use `database`,
+See [backend/README.md](../README.md) for the layer rule: `app_core` may use `database`,
 but never `api`. Its functions take `&Arc<dyn Database>`, never a concrete backend, so `api`
 handlers can call them without knowing which backend is live.
 
 Services are shared as `Arc<dyn Trait>` with `&self` methods, so no function locks one. See
-the service crate layout in [crates/README.md](../README.md).
+the service crate layout in [backend/README.md](../README.md).
 
 ## Public surface
 
@@ -23,7 +23,7 @@ One module per domain concept, each a set of free functions rather than a struct
   after the row is gone. A validation that read the row just before the delete can still
   cache it afterwards, for at most 300s.
 - [`error::AppCoreError`](src/error.rs) — the crate-wide error enum. See the error convention
-  in [crates/README.md](../README.md).
+  in [backend/README.md](../README.md).
 - [`models`](src/models) — the domain models: `User`, `NewUser`, `UserUpdate`, `ApiKey`,
   `UserInvoiceInfo`. See [Models](#models).
 

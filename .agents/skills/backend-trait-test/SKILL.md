@@ -1,18 +1,18 @@
 ---
 name: backend-trait-test
-description: Use when adding or changing a trait, a backend or a test double in crates/, or when deciding between a unit test and a container test.
+description: Use when adding or changing a trait, a backend or a test double in backend/, or when deciding between a unit test and a container test.
 ---
 
 # Test a Backend Trait
 
 ## 1. What this is
 
-Most crates in `crates/` expose **one trait** and **one or more backends** implementing it. Test the trait's contract once, then run that same suite against every backend. A new backend either satisfies it or does not.
+Most crates in `backend/` expose **one trait** and **one or more backends** implementing it. Test the trait's contract once, then run that same suite against every backend. A new backend either satisfies it or does not.
 
 **Apply this skill when** the crate has a trait in `src/<mycrate>.rs` and implementations in `src/backends/` (`cache`, `database`, `storage`, `authenticator`). **Skip it** for crates with no backends (`api`, `app_core`, `config`, the `*_derive` proc-macros).
 
 ```txt
-crates/mycrate
+backend/mycrate
 ├── Cargo.toml               # autotests = false + one [[test]] per backend file
 ├── src
 │   ├── mycrate.rs           # THE trait
@@ -31,16 +31,16 @@ crates/mycrate
 
 One binary per backend, all running the same suite. Each `tests/backends/*.rs` is a crate root, so it reaches the suite with `#[path = "../trait_tests.rs"] mod trait_tests;`.
 
-Read the closest existing example before writing a new one. [`crates/cache/tests`](../../../crates/cache/tests) is the smallest complete one.
+Read the closest existing example before writing a new one. [`backend/cache/tests`](../../../backend/cache/tests) is the smallest complete one.
 
 | Crate | Trait | Backends | Notable for |
 | --- | --- | --- | --- |
-| [`cache`](../../../crates/cache/tests) | `Cache` | [`redis.rs`](../../../crates/cache/tests/backends/redis.rs), [`hash_map.rs`](../../../crates/cache/tests/backends/hash_map.rs) | Start here. Two binaries, one containerless, both on [`trait_tests.rs`](../../../crates/cache/tests/trait_tests.rs) |
-| [`database`](../../../crates/database/tests) | `Database` | [`postgres.rs`](../../../crates/database/tests/backends/postgres.rs), [`mock.rs`](../../../crates/database/tests/backends/mock.rs) | migrations in `start()`; feature-gated double with interior mutability |
-| [`storage`](../../../crates/storage/tests) | `Storage` | [`s3.rs`](../../../crates/storage/tests/backends/s3.rs) | `GenericImage`, post-start provisioning, an asset copied into the container |
-| [`authenticator`](../../../crates/authenticator/tests) | `Authenticator` | [`keycloak.rs`](../../../crates/authenticator/tests/backends/keycloak.rs) | [Two suite modules](../../../crates/authenticator/tests/trait_tests), `trials_shared`, [`ProviderAgent`](../../../crates/authenticator/tests/trait_tests/provider.rs) context |
+| [`cache`](../../../backend/cache/tests) | `Cache` | [`redis.rs`](../../../backend/cache/tests/backends/redis.rs), [`hash_map.rs`](../../../backend/cache/tests/backends/hash_map.rs) | Start here. Two binaries, one containerless, both on [`trait_tests.rs`](../../../backend/cache/tests/trait_tests.rs) |
+| [`database`](../../../backend/database/tests) | `Database` | [`postgres.rs`](../../../backend/database/tests/backends/postgres.rs), [`mock.rs`](../../../backend/database/tests/backends/mock.rs) | migrations in `start()`; feature-gated double with interior mutability |
+| [`storage`](../../../backend/storage/tests) | `Storage` | [`s3.rs`](../../../backend/storage/tests/backends/s3.rs) | `GenericImage`, post-start provisioning, an asset copied into the container |
+| [`authenticator`](../../../backend/authenticator/tests) | `Authenticator` | [`keycloak.rs`](../../../backend/authenticator/tests/backends/keycloak.rs) | [Two suite modules](../../../backend/authenticator/tests/trait_tests), `trials_shared`, [`ProviderAgent`](../../../backend/authenticator/tests/trait_tests/provider.rs) context |
 
-The macros live in [`crates/test_trait`](../../../crates/test_trait) (the `TestSuite` trait and re-exports) and [`crates/test_trait_derive`](../../../crates/test_trait_derive) (the proc-macro); their READMEs cover what is generated and every compile error it emits.
+The macros live in [`backend/test_trait`](../../../backend/test_trait) (the `TestSuite` trait and re-exports) and [`backend/test_trait_derive`](../../../backend/test_trait_derive) (the proc-macro); their READMEs cover what is generated and every compile error it emits.
 
 ## 2. Step by step
 
@@ -58,7 +58,7 @@ Copy `assets/trait_tests.rs`. Then:
 
 Two variants:
 
-- **The trait spans two roles** (e.g. credentials + login flow): make `trait_tests/` a directory with `mod.rs` declaring `pub mod <role>;`, one `#[test_trait_suite]` per file, and put constants both suites assert on in `mod.rs`. Backends then use `#[path = "../trait_tests/mod.rs"]`. See `crates/authenticator/tests/trait_tests/`.
+- **The trait spans two roles** (e.g. credentials + login flow): make `trait_tests/` a directory with `mod.rs` declaring `pub mod <role>;`, one `#[test_trait_suite]` per file, and put constants both suites assert on in `mod.rs`. Backends then use `#[path = "../trait_tests/mod.rs"]`. See `backend/authenticator/tests/trait_tests/`.
 - **A test needs something the trait cannot express** (act as a browser, mint a credential): declare a test-side trait in `trait_tests/provider.rs`, take it as the test's **second** parameter (`agent: &impl ProviderAgent`), and implement it in the backend file. The generated collectors then take a `context: Arc<C>`.
 
 ### Step 2 — one file per backend: `tests/backends/<backend>.rs`
@@ -89,7 +89,7 @@ Merge `assets/Cargo.toml`: `autotests = false`, one `[[test]]` stanza per file i
 
 ### Step 5 — `tests/README.md`
 
-A tree of `tests/`, then only what the code cannot say: which fixture exists, what has to be shaped a particular way, and `cargo test -p mycrate`. Short form: `crates/storage/tests/README.md`. Long form: `crates/authenticator/tests/README.md`.
+A tree of `tests/`, then only what the code cannot say: which fixture exists, what has to be shaped a particular way, and `cargo test -p mycrate`. Short form: `backend/storage/tests/README.md`. Long form: `backend/authenticator/tests/README.md`.
 
 ### Step 6 — run the checklist in §4
 

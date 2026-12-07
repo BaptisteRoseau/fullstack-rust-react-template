@@ -1,34 +1,34 @@
 ---
 name: backend-add-api-endpoint
-description: Use when adding, changing or removing an HTTP endpoint in the Rust API (crates/api).
+description: Use when adding, changing or removing an HTTP endpoint in the Rust API (backend/api).
 ---
 
 # Add a backend API endpoint
 
 The `api` crate handles HTTP only: extract input, call `app_core`, serialise the result. **Business
-logic goes in [app_core](../../../crates/app_core), never in a handler.** If you are writing domain
+logic goes in [app_core](../../../backend/app_core), never in a handler.** If you are writing domain
 rules inside a handler, move them first: Skill(backend-add-core-function).
 
 Conventions for these files are described in
-[endpoints/README.md](../../../crates/api/src/endpoints/README.md).
+[endpoints/README.md](../../../backend/api/src/endpoints/README.md).
 
 ## 1. Create the directory
 
-One directory per endpoint group, under `crates/api/src/endpoints/<name>/`. For a nested path such
+One directory per endpoint group, under `backend/api/src/endpoints/<name>/`. For a nested path such
 as `/user/resources`, join the segments with `__`: `user__resources`.
 
 Copy the three templates in [assets/](./assets) into it, then rename the types:
 
 ```bash
 cp .claude/skills/backend-add-api-endpoint/assets/{mod.rs,models.rs,endpoints.rs} \
-   crates/api/src/endpoints/<name>/
+   backend/api/src/endpoints/<name>/
 ```
 
 ## 2. Fill in `models.rs`
 
-First check [endpoints/models/](../../../crates/api/src/endpoints/models) for a shared model of the
+First check [endpoints/models/](../../../backend/api/src/endpoints/models) for a shared model of the
 same `app_core` model, and apply the three rules of
-[endpoints/README.md](../../../crates/api/src/endpoints/README.md#shared-models):
+[endpoints/README.md](../../../backend/api/src/endpoints/README.md#shared-models):
 
 - The body is exactly a shared model: use it, write no struct. `get_api_key` returns
   `ApiKeyMetadata`.
@@ -99,7 +99,7 @@ The template shows a read and a write handler. Keep to its shape:
   user.caller(), id)`. Never compare `owner` to `user.caller().id`, nor read a row to decide
   access, in a handler: the MCP tools call the same `app_core` function and would skip that
   check. If the `app_core` function takes no caller yet, add one first. See the rules in
-  [crates/api/README.md](../../../crates/api/README.md#rules).
+  [backend/api/README.md](../../../backend/api/README.md#rules).
 - Let `?` convert a `AppCoreError`: a refusal is `AppCoreError::NotFound`, which answers 404. Do not
   `map_err` it into another variant.
 - Never wrap a service in a lock. Services are `Arc<dyn Trait>` with `&self` methods: pass the
@@ -177,7 +177,7 @@ pub(crate) async fn create_widget(
 
 ## 4. Register the module
 
-Add it to [endpoints/mod.rs](../../../crates/api/src/endpoints/mod.rs):
+Add it to [endpoints/mod.rs](../../../backend/api/src/endpoints/mod.rs):
 
 ```rust
 pub(crate) mod widget; // add this line
@@ -185,7 +185,7 @@ pub(crate) mod widget; // add this line
 
 ## 5. Register the routes
 
-In [routes/router.rs](../../../crates/api/src/routes/router.rs), import each handler **and** its
+In [routes/router.rs](../../../backend/api/src/routes/router.rs), import each handler **and** its
 `__path_` companion, which utoipa generates, then add it to `api_router`:
 
 ```rust

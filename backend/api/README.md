@@ -3,7 +3,7 @@
 The HTTP layer. Turns [app_core](../app_core) and the service crates into an Axum server:
 routing, request/response models, extractors, middlewares and the OpenAPI document.
 
-See [crates/README.md](../README.md) for the layer rule: `api` may use `app_core` and
+See [backend/README.md](../README.md) for the layer rule: `api` may use `app_core` and
 `database`, and both remain hidden behind `AppState` (see below) rather than imported
 directly by handlers.
 
@@ -19,7 +19,7 @@ directly by handlers.
 - `routes::openapi` — builds the `OpenApi` document with no running service required, so
   it can be serialized offline to generate the frontend SDK.
 - `error::ApiError` — the crate-wide error enum. See the error convention in
-  [crates/README.md](../README.md).
+  [backend/README.md](../README.md).
 
 `public_routes` also mounts the MCP endpoint of the [mcp](../mcp) crate, when
 `config.mcp` is set. `api` sees exactly two things from that crate — `McpState` and

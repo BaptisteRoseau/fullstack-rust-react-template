@@ -1,6 +1,6 @@
 ---
 name: frontend-api-sdk
-description: Use after changing crates/api, when src/api/generated is stale or missing, or when scripts/test_openapi.sh fails.
+description: Use after changing backend/api, when src/api/generated is stale or missing, or when scripts/test_openapi.sh fails.
 ---
 
 # Frontend API SDK generation
@@ -10,7 +10,7 @@ an OpenAPI document the Rust router emits, so the frontend's idea of the contrac
 the backend without a check failing.
 
 ```txt
-crates/api (utoipa annotations)
+backend/api (utoipa annotations)
    │  cargo run -p openapi_generator
    ▼
 frontend/openapi.json          build artifact, gitignored, regenerated every run
@@ -80,5 +80,5 @@ Changing the codegen configuration, or debugging the pipeline itself, is rare �
 ./scripts/test_openapi.sh
 ```
 
-- [ ] `src/api/generated/` is committed in the same commit as the `crates/api` change.
+- [ ] `src/api/generated/` is committed in the same commit as the `backend/api` change.
 - [ ] `frontend/openapi.json` is not staged.

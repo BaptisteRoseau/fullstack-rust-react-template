@@ -98,7 +98,7 @@ Each of these has a fixture in `tests/fixtures/` pinning the exact message, chec
 `fail_concrete_subject` is the one worth understanding. A concrete subject compiles,
 passes, and reads almost identically to the right thing; the suite just quietly stops
 being a trait suite, and nothing surfaces it until a second backend arrives and the
-"reusable" suite has to be rewritten. That is exactly what happened to `crates/database`
+"reusable" suite has to be rewritten. That is exactly what happened to `backend/database`
 before this check existed.
 
 ## Layout

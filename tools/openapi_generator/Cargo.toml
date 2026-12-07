@@ -6,5 +6,5 @@ edition = "2024"
 authors = ["Baptiste Roseau"]
 
 [dependencies]
-api = { path = "../../crates/api" }
-config = { path = "../../crates/config" }
+api = { path = "../../backend/api" }
+config = { path = "../../backend/config" }

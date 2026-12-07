@@ -6,7 +6,7 @@ cd "$GIT_ROOT"
 
 # Regenerates the frontend's API client in two halves: the OpenAPI document,
 # straight from the backend router (cargo), and the TypeScript SDK it describes
-# (bun). Run it after changing anything under crates/api.
+# (bun). Run it after changing anything under backend/api.
 #
 # The document itself is a build artifact and is not committed -- only
 # frontend/src/api/generated is. Pass --check to regenerate the document and

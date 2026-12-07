@@ -12,4 +12,4 @@ include:
   - local: infrastructure/cicd/gitlab/templates/inputs/changes_rule.gitlab-ci.yml
     inputs:
       name: database-migrations
-      paths: ["crates/database/migrations/**/*"]
+      paths: ["backend/database/migrations/**/*"]

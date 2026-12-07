@@ -4,7 +4,7 @@
 //! is what lets each group own its file while all of them attach to the same server.
 //!
 //! Remember to sum `widget_tool_router` into the `#[tool_handler]` attribute in
-//! `crates/mcp/src/server.rs` — a tool that is not summed there does not exist.
+//! `backend/mcp/src/server.rs` — a tool that is not summed there does not exist.
 
 use axum::http::request::Parts;
 use rmcp::ErrorData;

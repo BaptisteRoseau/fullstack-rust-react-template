@@ -5,4 +5,4 @@ WORKDIR /
 ENTRYPOINT [ "/bin/sqlx", "migrate", "run", "--source", "/migrations" ]
 
 # Last to cache previous layers
-COPY crates/database/migrations/ /migrations/
+COPY backend/database/migrations/ /migrations/

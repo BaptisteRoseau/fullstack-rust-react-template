@@ -87,7 +87,7 @@ The second paragraph, when present, places the directory among its neighbours. S
 
 - "This is not a service crate: it exposes plain functions, not a trait, because there is only
   one implementation and no backend to swap."
-- "See `crates/README.md` for the service-crate shape this crate follows."
+- "See `backend/README.md` for the service-crate shape this crate follows."
 
 ## 3. Section patterns
 
@@ -99,7 +99,7 @@ and what it is for:
 ```md
 - [`init_logger(debug: bool, json: bool)`](src/lib.rs) — call once, at startup.
 - [`error::AppCoreError`](src/error.rs) — the crate-wide error enum. See the error convention
-  in [crates/README.md](../README.md).
+  in [backend/README.md](../README.md).
 ```
 
 Use a table instead when every item has the same columns (a trait's methods and their
@@ -163,8 +163,8 @@ reason or an example:
 new or existing file.
 ```
 
-Show the canonical form in a code block when a rule is about code shape, as `crates/README.md`
-does for the error enum and `crates/config/README.md` does for a `DEFAULT_*` constant.
+Show the canonical form in a code block when a rule is about code shape, as `backend/README.md`
+does for the error enum and `backend/config/README.md` does for a `DEFAULT_*` constant.
 
 ### Topic sections
 
@@ -224,7 +224,7 @@ Omit the section when no skill applies.
 - **Be concrete.** Name the real file, type, flag, port or command instead of describing it.
   Give one real example from the codebase rather than an invented one: "For `GET /user/{uuid}`
   the response type is `GetUserResponse`."
-- **Point to the smallest complete example**: "`crates/cache/tests` is the smallest complete
+- **Point to the smallest complete example**: "`backend/cache/tests` is the smallest complete
   example."
 - **State the real status honestly**: "**Not implemented.**", "not yet wired into
   `has_access`", "Nothing below has been run yet". Do not document what does not exist as if
@@ -250,7 +250,7 @@ These match `.markdownlint.json` and the newer READMEs.
 - Bare URLs are wrapped in angle brackets: `<http://127.0.0.1:3000>`.
 - Links are relative to the README (`../config`, `src/cache.rs`, `../../.claude/skills/...`).
   Link text is the file name, the crate name or the item, never "here" or "this link".
-- Link a directory as `[cache](./cache)` or to its README as `[crates/README.md](../README.md)`;
+- Link a directory as `[cache](./cache)` or to its README as `[backend/README.md](../README.md)`;
   link a code item to its file as ``[`Cache`](src/cache.rs)``.
 - Escape a literal `<` in link text: `[\<root>/.env.dev](../../.env.dev)`.
 
@@ -269,7 +269,7 @@ children. Only put a rule there when breaking it is never acceptable.
 
 Fit the README to the directory. A leaf folder or small crate is 15–40 lines: title, opening
 paragraph, a tree or public surface, and skills. A directory that owns a convention other
-directories follow (`crates/`, `infrastructure/kubernetes/`, `frontend/docs/architecture/`) can
+directories follow (`backend/`, `infrastructure/kubernetes/`, `frontend/docs/architecture/`) can
 run to 200 lines. Past that, move the procedures into a skill and the deep dives into `doc/`.
 
 ## 8. Keeping READMEs true

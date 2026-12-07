@@ -23,4 +23,4 @@ EXPOSE 9876 9100
 ENTRYPOINT [ "cargo", "watch", "--why", "--delay", "1.5", \
     "-x", "'run --bin backend -- --debug'", \
     "--watch", "./Cargo.toml", \
-    "--watch", "crates" ]
+    "--watch", "backend" ]

@@ -1,7 +1,7 @@
 # Payment
 
 The payment provider interface: hosted checkout, notifications, refunds, saved cards, past payments
-and monthly subscriptions. See [crates/README.md](../README.md) for the service-crate shape this
+and monthly subscriptions. See [backend/README.md](../README.md) for the service-crate shape this
 crate follows.
 
 **No binary uses it yet.** The crate explores how small the trait can be while fitting many

@@ -7,7 +7,7 @@
 //! [`macro@test_trait_main`] writes the `harness = false` binary's `fn main()` around
 //! a [`TestSuite`] fixture.
 //!
-//! See `crates/cache/tests` for the smallest complete example.
+//! See `backend/cache/tests` for the smallest complete example.
 
 mod suite;
 

@@ -1,4 +1,4 @@
-//! Copy to `crates/<mycrate>/tests/backends/<backend>.rs` for a backend that
+//! Copy to `backend/<mycrate>/tests/backends/<backend>.rs` for a backend that
 //! needs a real service. Replace the names. Delete this header, keep the first
 //! line as the `//!` doc. Order of items below is the convention — keep it.
 

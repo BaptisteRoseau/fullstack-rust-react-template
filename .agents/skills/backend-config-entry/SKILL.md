@@ -1,6 +1,6 @@
 ---
 name: backend-config-entry
-description: Use when adding, renaming or removing a configuration setting of the Rust backend (crates/config).
+description: Use when adding, renaming or removing a configuration setting of the Rust backend (backend/config).
 ---
 
 # Add a backend configuration entry
@@ -8,12 +8,12 @@ description: Use when adding, renaming or removing a configuration setting of th
 A setting must be declared in three files before it reaches the backend. Miss one and the setting
 parses fine but is never used, with no compiler error.
 
-Read [crates/config/README.md](../../../crates/config/README.md) first for the `CliConfig` /
+Read [backend/config/README.md](../../../backend/config/README.md) first for the `CliConfig` /
 `Config` split.
 
 ## 1. Declare the default
 
-In [defaults.rs](../../../crates/config/src/defaults.rs), add one constant named `DEFAULT_<SETTING>`.
+In [defaults.rs](../../../backend/config/src/defaults.rs), add one constant named `DEFAULT_<SETTING>`.
 Every setting has a default.
 
 ```rust
@@ -24,7 +24,7 @@ Never put a real secret in a default.
 
 ## 2. Add the CLI argument
 
-In [cli.rs](../../../crates/config/src/cli.rs), add a `pub(crate)` field to `CliConfig`.
+In [cli.rs](../../../backend/config/src/cli.rs), add a `pub(crate)` field to `CliConfig`.
 
 ```rust
 /// The port where to bind the server
@@ -39,7 +39,7 @@ pub(crate) port: u16,
 
 ## 3. Read it into `Config`
 
-In [config.rs](../../../crates/config/src/config.rs):
+In [config.rs](../../../backend/config/src/config.rs):
 
 1. Add the field to the matching sub-struct, or create a new sub-struct for a new area.
 2. Map it in `TryFrom<CliConfig> for Config`.
@@ -66,7 +66,7 @@ Skip this step otherwise.
 
 ```bash
 cargo run -p backend -- --help | grep <your-flag>        # the flag is exposed
-grep -n '<your_field>' crates/config/src/config.rs       # the value reaches Config
+grep -n '<your_field>' backend/config/src/config.rs       # the value reaches Config
 ```
 
 The second grep is the one that matters. An unused `DEFAULT_*` constant is caught by the compiler's

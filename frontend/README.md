@@ -55,7 +55,7 @@ Agents: the same material is packaged as skills — `frontend-architecture`, `fr
 ### The API client is generated
 
 `src/api/generated/` is built from an OpenAPI document the Rust router emits — do not edit it, and
-do not hand-write a backend path anywhere. After any change under `crates/api`:
+do not hand-write a backend path anywhere. After any change under `backend/api`:
 
 ```bash
 ./scripts/build_frontend_api_sdk.sh    # regenerate; needs cargo and bun

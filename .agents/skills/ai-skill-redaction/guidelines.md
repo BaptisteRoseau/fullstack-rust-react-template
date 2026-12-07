@@ -48,7 +48,7 @@ glance. The list is not closed: add a prefix when a new area appears, and use it
 | Prefix | Scope | Example |
 | --- | --- | --- |
 | `frontend-` | The React app under `frontend/` | `frontend-page` |
-| `backend-` | The Rust crates under `crates/` and the binaries | `backend-config-entry` |
+| `backend-` | The Rust crates under `backend/` and the binaries | `backend-config-entry` |
 | `infrastructure-` | `infrastructure/`: Docker, Compose, Kubernetes, Nix, CI/CD | `infrastructure-docker-image` |
 | `doc-` | Anything Markdown or user-facing documentation: READMEs, user guides, developer docs, docstrings, schemas | `doc-readme-redaction` |
 | `ai-` | Anything about agents themselves: skills, agent definitions, prompts, `CLAUDE.md` | `ai-skill-redaction` |
@@ -65,7 +65,7 @@ Skill(ai-api-skill-generator).
 ```yaml
 ---
 name: backend-config-entry
-description: Use when adding, renaming or removing a configuration setting of the Rust backend (crates/config).
+description: Use when adding, renaming or removing a configuration setting of the Rust backend (backend/config).
 ---
 ```
 
@@ -83,12 +83,12 @@ the whole burden of triggering.
   agent when to act. Anthropic's guide asks for the third person instead — both are fine, and
   consistency within the repository matters more, so keep `Use when`.
 - **List the triggers, not the mechanics**: the user's intents (`adding, renaming or removing`),
-  the paths (`crates/config`, `src/components`), the file names, and the check that fails
+  the paths (`backend/config`, `src/components`), the file names, and the check that fails
   (`fixing an i18n:check failure`, `when scripts/test_openapi.sh fails`).
 - **Cover the indirect asks.** A user rarely says "frontend-page"; they say "add a screen". Name the
   synonyms: `a page, route or screen`.
 - **Exclude the near-misses** when a neighbour skill could also match: `a Rust src/ file under
-  crates/` keeps `backend-unit-test-location` from firing on `crates/*/tests/`.
+  backend/` keeps `backend-unit-test-location` from firing on `backend/*/tests/`.
 - Stay under 200 characters in practice. The hard limit is 1024.
 
 ## 4. Directory layout
@@ -139,7 +139,7 @@ The title is the task as a verb phrase: `# Add a backend configuration entry`,
 > A setting must be declared in three files before it reaches the backend. Miss one and the
 > setting parses fine but is never used, with no compiler error.
 
-Point to the README instead of repeating it: "Read [crates/config/README.md](…) first for the
+Point to the README instead of repeating it: "Read [backend/config/README.md](…) first for the
 `CliConfig` / `Config` split."
 
 ### Steps
@@ -170,7 +170,7 @@ time an agent has to be corrected on a task, add the correction to its skill.
 
 - Another skill: `Skill(<name>)`, inline where it is needed — "Data comes from `api/hooks/` —
   Skill(frontend-api)."
-- A repository file: a relative link from the skill directory, `../../../crates/config/src/cli.rs`.
+- A repository file: a relative link from the skill directory, `../../../backend/config/src/cli.rs`.
 - A file of this skill: `[nested-routes.md](./nested-routes.md)`, with **when** to read it: "For
   child routes and sub-navigation, read nested-routes.md." A reference file that is only needed
   in a rare case says so: "Do not read it otherwise."

@@ -3,13 +3,13 @@
 Every default targets a local `docker compose up` setup, so the flow works with **no extra
 configuration**. Override these for any other environment.
 
-Current values are in [`crates/config/src/defaults.rs`](../../crates/config/src/defaults.rs). They
+Current values are in [`backend/config/src/defaults.rs`](../../backend/config/src/defaults.rs). They
 are not repeated here, because they change.
 
 ## Backend
 
 Each setting is both a CLI flag and an environment variable. See
-[`crates/config`](../../crates/config/README.md) and Skill(backend-config-entry).
+[`backend/config`](../../backend/config/README.md) and Skill(backend-config-entry).
 
 ### Authenticator
 

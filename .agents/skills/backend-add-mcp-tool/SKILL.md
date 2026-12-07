@@ -1,18 +1,18 @@
 ---
 name: backend-add-mcp-tool
-description: Use when adding, changing or removing an MCP tool exposed to assistants by the Rust backend (crates/mcp).
+description: Use when adding, changing or removing an MCP tool exposed to assistants by the Rust backend (backend/mcp).
 ---
 
 # Add a backend MCP tool
 
 The `mcp` crate handles the Model Context Protocol only: take the arguments, call
 `app_core`, serialise the result. **Business logic goes in
-[app_core](../../../crates/app_core), never in a tool.** If you are writing domain rules
+[app_core](../../../backend/app_core), never in a tool.** If you are writing domain rules
 inside a tool, move them first: Skill(backend-add-core-function).
 
 Conventions for these files are described in
-[tools/README.md](../../../crates/mcp/src/tools/README.md). Read
-[crates/mcp/README.md](../../../crates/mcp/README.md) first if you have not.
+[tools/README.md](../../../backend/mcp/src/tools/README.md). Read
+[backend/mcp/README.md](../../../backend/mcp/README.md) first if you have not.
 
 **Before writing a tool, decide whether it should exist.** Everything here is reachable by
 an assistant, and through it by whoever is talking to that assistant. A tool that returns
@@ -20,14 +20,14 @@ more than the caller asked for is a leak, not a feature.
 
 ## 1. Create the directory
 
-One directory per tool group, under `crates/mcp/src/tools/<name>/`. Group by the domain
+One directory per tool group, under `backend/mcp/src/tools/<name>/`. Group by the domain
 concept the tools act on, mirroring the `api` endpoint groups.
 
 Copy the three templates in [assets/](./assets) into it, then rename the types:
 
 ```bash
 cp .claude/skills/backend-add-mcp-tool/assets/{mod.rs,models.rs,tools.rs} \
-   crates/mcp/src/tools/<name>/
+   backend/mcp/src/tools/<name>/
 ```
 
 A group whose tools take no arguments and return a plain `String` needs no `models.rs` —
@@ -146,12 +146,12 @@ Two failure modes, and the choice matters because only one reaches the model:
 
 Almost every case is the first. Add a `McpError` variant rather than reaching for
 `ErrorData`, and map its caller-visible message in
-[error/response.rs](../../../crates/mcp/src/error/response.rs) — the detailed trace stays in
+[error/response.rs](../../../backend/mcp/src/error/response.rs) — the detailed trace stays in
 the logs, exactly as `api`'s `ApiError` does.
 
 ## 4. Register the module
 
-Add it to [tools/mod.rs](../../../crates/mcp/src/tools/mod.rs):
+Add it to [tools/mod.rs](../../../backend/mcp/src/tools/mod.rs):
 
 ```rust
 pub(crate) mod widget; // add this line
@@ -159,7 +159,7 @@ pub(crate) mod widget; // add this line
 
 ## 5. Register the router
 
-In [server.rs](../../../crates/mcp/src/server.rs), sum the group's router into the
+In [server.rs](../../../backend/mcp/src/server.rs), sum the group's router into the
 `#[tool_handler]` attribute:
 
 ```rust
@@ -178,12 +178,12 @@ of `api`'s `routes/router.rs`, and the one place to look to see everything expos
 ## 6. Widen the state only if you must
 
 A tool reaches services through `self.state`, an
-[`McpState`](../../../crates/mcp/src/state.rs). If yours needs a service that is not there,
+[`McpState`](../../../backend/mcp/src/state.rs). If yours needs a service that is not there,
 add the field — and remember that doing so widens what *every* future tool can reach. Add it
 together with the tool that needs it, never in advance.
 
 `api` builds `McpState` in
-[routes/router.rs](../../../crates/api/src/routes/router.rs); a new field must be passed
+[routes/router.rs](../../../backend/api/src/routes/router.rs); a new field must be passed
 there too.
 
 ## 7. Flag a breaking change

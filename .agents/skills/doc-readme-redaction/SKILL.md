@@ -17,9 +17,9 @@ Read one or two sibling READMEs of the same kind as a model:
 
 | Writing a README for | Model it on |
 | --- | --- |
-| A service crate (trait + backends) | [crates/cache/README.md](../../../crates/cache/README.md) |
-| A plain crate (functions, no trait) | [crates/compressor/README.md](../../../crates/compressor/README.md) |
-| A crate's `tests/` directory | [crates/storage/tests/README.md](../../../crates/storage/tests/README.md) |
+| A service crate (trait + backends) | [backend/cache/README.md](../../../backend/cache/README.md) |
+| A plain crate (functions, no trait) | [backend/compressor/README.md](../../../backend/compressor/README.md) |
+| A crate's `tests/` directory | [backend/storage/tests/README.md](../../../backend/storage/tests/README.md) |
 | A frontend `src/` folder | [frontend/src/pages/README.md](../../../frontend/src/pages/README.md) |
 | An infrastructure directory | [infrastructure/kubernetes/README.md](../../../infrastructure/kubernetes/README.md) |
 

@@ -55,7 +55,7 @@ fi
 
 echo "Starting SQLx migrations"
 DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:${POSTGRES_PORT}/${POSTGRES_DATABASE}?sslmode=disable"
-sqlx migrate run  --no-dotenv --database-url "$DATABASE_URL" --source "$GIT_ROOT/crates/database/migrations"
+sqlx migrate run  --no-dotenv --database-url "$DATABASE_URL" --source "$GIT_ROOT/backend/database/migrations"
 
 echo "Writing SQLx query metadata"
 cargo --quiet sqlx prepare --no-dotenv --database-url "$DATABASE_URL" --workspace

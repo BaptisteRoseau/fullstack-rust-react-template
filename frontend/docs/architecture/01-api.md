@@ -55,7 +55,7 @@ Those are the **only** filenames allowed under `src/api/domains/<domain>/`.
 ## The generated SDK (`api/generated/`)
 
 Produced by `@hey-api/openapi-ts` from an OpenAPI document the Rust router emits. Regenerate after
-any change under `crates/api`:
+any change under `backend/api`:
 
 ```bash
 ./scripts/build_frontend_api_sdk.sh          # regenerate
