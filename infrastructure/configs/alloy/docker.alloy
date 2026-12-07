@@ -1,0 +1,45 @@
+// Labels the CI runners put on their job containers, turned into metric
+// labels so a container's usage can be traced back to its job.
+prometheus.exporter.cadvisor "containers" {
+	docker_host            = "unix:///var/run/docker.sock"
+	docker_only            = true
+	store_container_labels = false
+
+	allowlisted_container_labels = [
+		"com.gitlab.gitlab-runner.type",
+		"com.gitlab.gitlab-runner.project.id",
+		"com.gitlab.gitlab-runner.pipeline.id",
+		"com.gitlab.gitlab-runner.job.id",
+		"com.gitlab.gitlab-runner.job.ref",
+		"com.gitlab.gitlab-runner.job.url",
+	]
+}
+
+prometheus.scrape "containers" {
+	targets         = prometheus.exporter.cadvisor.containers.targets
+	forward_to      = [prometheus.relabel.containers.receiver]
+	scrape_interval = "15s"
+}
+
+prometheus.relabel "containers" {
+	forward_to = [prometheus.remote_write.default.receiver]
+
+	rule {
+		action      = "labelmap"
+		regex       = "container_label_com_gitlab_gitlab_runner_(.+)"
+		replacement = "gitlab_${1}"
+	}
+
+	rule {
+		action = "labeldrop"
+		regex  = "container_label_.+"
+	}
+}
+
+prometheus.scrape "docker_engine" {
+	targets = [
+		{"__address__" = "127.0.0.1:9323", "job" = "docker-engine"},
+	]
+	forward_to      = [prometheus.remote_write.default.receiver]
+	scrape_interval = "30s"
+}

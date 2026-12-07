@@ -1,0 +1,42 @@
+prometheus.scrape "gitlab_runner" {
+	targets = [
+		{"__address__" = "127.0.0.1:9252", "job" = "gitlab-runner"},
+	]
+	forward_to      = [prometheus.remote_write.default.receiver]
+	scrape_interval = "15s"
+}
+
+loki.relabel "gitlab_runner" {
+	forward_to = []
+
+	rule {
+		source_labels = ["__journal__systemd_unit"]
+		target_label  = "unit"
+	}
+}
+
+// The runner's own log: jobs received, finished and failed, with their
+// duration. The job output itself stays in GitLab, where masked variables are
+// hidden.
+loki.source.journal "gitlab_runner" {
+	forward_to    = [loki.process.gitlab_runner.receiver]
+	relabel_rules = loki.relabel.gitlab_runner.rules
+	matches       = "_SYSTEMD_UNIT=gitlab-runner.service"
+	max_age       = "12h"
+}
+
+loki.process "gitlab_runner" {
+	forward_to = [loki.write.default.receiver]
+
+	stage.json {
+		expressions = {
+			level = "level",
+		}
+	}
+
+	stage.labels {
+		values = {
+			level = "",
+		}
+	}
+}

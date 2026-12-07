@@ -43,9 +43,26 @@
             { networking.hostName = host; }
           ];
         };
+
+      runners = [ "runner-01" ];
+      mkRunner =
+        host:
+        nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          modules = [
+            disko.nixosModules.disko
+            ./infrastructure/nix/prod/modules/base.nix
+            ./infrastructure/nix/prod/modules/hardening.nix
+            ./infrastructure/nix/cicd/modules/docker.nix
+            ./infrastructure/nix/cicd/modules/cache.nix
+            ./infrastructure/nix/cicd/modules/monitoring.nix
+            ./infrastructure/nix/cicd/hosts/${host}
+            { networking.hostName = host; }
+          ];
+        };
     in
     {
-      nixosConfigurations = nixpkgs.lib.genAttrs nodes mkNode;
+      nixosConfigurations = nixpkgs.lib.genAttrs nodes mkNode // nixpkgs.lib.genAttrs runners mkRunner;
 
       packages = forAllSystems (pkgs: {
         sql-gen = sqlGenFor pkgs;

@@ -181,6 +181,9 @@ Two instance settings make the caches reach every job:
 
 ## Runners
 
+The NixOS image in [nix/cicd](../../nix/cicd/README.md) sets up both runners below on one
+machine.
+
 Jobs start containers or build images in two ways, and each needs its own runner setting:
 
 | Template | Jobs | Runs | Runner |

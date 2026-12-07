@@ -5,6 +5,7 @@ Nix manifests, split by what they are used for:
 - [dev](./dev) holds the packages the root `flake.nix` development shell needs and that nixpkgs
   does not provide, such as `sql-gen`.
 - [prod](./prod) holds the manifests building the NixOS image for production nodes.
+- [cicd](./cicd/README.md) holds the manifests building the NixOS image for CI runners.
 
 ## Conventions
 
@@ -14,7 +15,7 @@ Otherwise, the service belongs to [Kubernetes manifests](../kubernetes).
 
 ## Services
 
-Each node includes at least the following services:
+Each production node includes at least the following services:
 
 - fail2ban
 - Kubernetes
