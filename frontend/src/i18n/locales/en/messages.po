@@ -244,6 +244,7 @@ msgstr "Page not found"
 
 #: src/pages/User/components/ApiKeysTable/ApiKeysTable.tsx
 #: src/pages/User/components/CreateApiKeyDialog/CreateApiKeyDialog.tsx
+#: src/pages/User/sections/Information/Information.tsx
 msgid "Permissions"
 msgstr "Permissions"
 
@@ -266,10 +267,6 @@ msgstr "Revoke"
 #: src/pages/User/components/RevokeApiKeyButton/RevokeApiKeyButton.tsx
 msgid "Revoke {0}"
 msgstr "Revoke {0}"
-
-#: src/pages/User/sections/Information/Information.tsx
-msgid "Role"
-msgstr "Role"
 
 #: src/pages/User/sections/Information/Information.tsx
 msgid "Save changes"

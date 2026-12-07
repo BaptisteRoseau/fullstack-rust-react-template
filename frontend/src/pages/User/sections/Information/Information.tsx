@@ -67,10 +67,16 @@ export function Information() {
                     </div>
                     <div className={styles.fact}>
                         <dt>
-                            <Trans>Role</Trans>
+                            <Trans>Permissions</Trans>
                         </dt>
-                        <dd>
-                            <Badge>{user.role}</Badge>
+                        <dd className={styles.permissions}>
+                            {user.permissions.length === 0
+                                ? '—'
+                                : user.permissions.map((permission) => (
+                                      <Badge key={permission}>
+                                          {permission}
+                                      </Badge>
+                                  ))}
                         </dd>
                     </div>
                     <div className={styles.fact}>

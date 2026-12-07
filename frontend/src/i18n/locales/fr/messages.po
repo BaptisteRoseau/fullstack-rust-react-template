@@ -244,6 +244,7 @@ msgstr "Page introuvable"
 
 #: src/pages/User/components/ApiKeysTable/ApiKeysTable.tsx
 #: src/pages/User/components/CreateApiKeyDialog/CreateApiKeyDialog.tsx
+#: src/pages/User/sections/Information/Information.tsx
 msgid "Permissions"
 msgstr "Permissions"
 
@@ -266,10 +267,6 @@ msgstr "Révoquer"
 #: src/pages/User/components/RevokeApiKeyButton/RevokeApiKeyButton.tsx
 msgid "Revoke {0}"
 msgstr "Révoquer {0}"
-
-#: src/pages/User/sections/Information/Information.tsx
-msgid "Role"
-msgstr "Rôle"
 
 #: src/pages/User/sections/Information/Information.tsx
 msgid "Save changes"

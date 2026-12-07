@@ -16,15 +16,12 @@ use axum_extra::extract::cookie::CookieJar;
 use config::Config;
 use tokio::sync::RwLock;
 
-use super::cookies::{
-    ACCESS_COOKIE, REFRESH_COOKIE, clear_token_cookies, set_token_cookies,
-};
+use super::cookies::{REFRESH_COOKIE, clear_token_cookies, set_token_cookies};
 use super::models::{GetCallbackParams, GetLoginParams, GetMeResponse, PatchMeRequest};
 use super::redirects::frontend_target;
 use crate::{
     app_state::AppState,
     error::{ApiError, ApiErrorResponse},
-    extractors::error::ExtractorError,
     models::UserToken,
 };
 
@@ -171,8 +168,8 @@ pub(crate) async fn logout(
     Ok((clear_token_cookies(jar), StatusCode::NO_CONTENT))
 }
 
-/// Return the current user's profile: the OIDC provider's claims, with the
-/// display name and registration date of the locally stored row when it exists.
+/// Return the current user's complete profile, as stored locally: identity,
+/// display name, permissions and timestamps.
 #[axum_macros::debug_handler(state = AppState)]
 #[utoipa::path(
     get,
@@ -180,24 +177,20 @@ pub(crate) async fn logout(
     tag = TAG,
     responses(
         (status = OK, body = GetMeResponse, description = "The authenticated user's profile."),
+        (status = NOT_FOUND, body = ApiErrorResponse, description = "The caller has no local profile yet."),
         (status = UNAUTHORIZED, body = ApiErrorResponse, description = "Not authenticated."),
     ),
 )]
 pub(crate) async fn me(
     user: UserToken,
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
     State(database): State<Arc<RwLock<dyn database::Database>>>,
-    jar: CookieJar,
 ) -> Result<Json<GetMeResponse>, ApiError> {
-    let info = caller_userinfo(&authenticator, &jar).await?;
-    let profile =
-        app_core::user::read_profile(&database, user.caller(), info.sub).await?;
+    let caller = user.caller();
+    let profile = app_core::user::read_profile(&database, caller, caller.id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound(caller.id.to_string()))?;
 
-    let response = GetMeResponse::from_userinfo(&info);
-    Ok(Json(match profile {
-        Some(user) => response.with_profile(&user),
-        None => response,
-    }))
+    Ok(Json(GetMeResponse::from(profile)))
 }
 
 /// Change the display name of the current user. The identity provider keeps
@@ -216,42 +209,25 @@ pub(crate) async fn me(
 )]
 pub(crate) async fn update_me(
     user: UserToken,
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
     State(database): State<Arc<RwLock<dyn database::Database>>>,
-    jar: CookieJar,
     Json(body): Json<PatchMeRequest>,
 ) -> Result<Json<GetMeResponse>, ApiError> {
-    let info = caller_userinfo(&authenticator, &jar).await?;
-    let user = app_core::user::update_profile(
+    let caller = user.caller();
+    let profile = app_core::user::update_profile(
         &database,
-        user.caller(),
-        info.sub,
+        caller,
+        caller.id,
         body.first_name,
         body.last_name,
     )
     .await?;
 
-    Ok(Json(
-        GetMeResponse::from_userinfo(&info).with_profile(&user),
-    ))
+    Ok(Json(GetMeResponse::from(profile)))
 }
 
 /* =======================================================================================
  * IMPLEMENTATION DETAILS
  * ===================================================================================== */
-
-/// Reads the claims of the caller from the access-token cookie set by the BFF.
-async fn caller_userinfo(
-    authenticator: &Arc<RwLock<dyn Authenticator>>,
-    jar: &CookieJar,
-) -> Result<UserInfo, ApiError> {
-    let access_token = jar
-        .get(ACCESS_COOKIE)
-        .map(|c| c.value().to_string())
-        .ok_or(ApiError::ExtractorError(ExtractorError::NotLoggedIn))?;
-
-    Ok(authenticator.read().await.userinfo(&access_token).await?)
-}
 
 /// Creates or syncs the local user row from Keycloak's userinfo claims.
 async fn register_user(

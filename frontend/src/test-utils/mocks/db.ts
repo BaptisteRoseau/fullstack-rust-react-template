@@ -13,10 +13,11 @@ const userSchema = z.object({
     id: z.string().default(() => nanoid()),
     firstName: z.string(),
     lastName: z.string(),
+    username: z.string(),
     email: z.string(),
-    role: z.string(),
-    teamId: z.string(),
+    permissions: z.array(z.string()),
     createdAt: z.number(),
+    updatedAt: z.number(),
 })
 
 const apiKeySchema = z.object({
@@ -80,10 +81,11 @@ export async function seedDb() {
         id: CURRENT_USER_ID,
         firstName: 'Ada',
         lastName: 'Lovelace',
+        username: 'ada',
         email: 'ada@example.com',
-        role: 'admin',
-        teamId: 'team-1',
+        permissions: ['UploadFile'],
         createdAt: Date.UTC(2026, 0, 15),
+        updatedAt: Date.UTC(2026, 0, 15),
     })
     await persistDb('user')
     await persistDb('apiKey')

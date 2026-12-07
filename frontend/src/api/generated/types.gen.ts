@@ -45,13 +45,11 @@ export type GetApiKeyResponse = {
 }
 
 /**
- * The authenticated user's profile: identity from the OIDC provider, display
- * name from the locally stored row.
+ * The authenticated user's complete profile, as stored locally.
  */
 export type GetMeResponse = {
     /**
-     * First login, as a Unix timestamp in milliseconds. `0` until the user is
-     * registered locally.
+     * First login, as a Unix timestamp in milliseconds.
      */
     createdAt: number
     /**
@@ -71,13 +69,17 @@ export type GetMeResponse = {
      */
     lastName: string
     /**
-     * Application role. Not modelled yet: always `USER`.
+     * The actions the user is allowed, such as `UploadFile`.
      */
-    role: string
+    permissions: Array<string>
     /**
-     * Team the user belongs to. Not modelled yet: always empty.
+     * Last change of the profile, as a Unix timestamp in milliseconds.
      */
-    teamId: string
+    updatedAt: number
+    /**
+     * Login name, owned by the identity provider.
+     */
+    username: string
 }
 
 /**
@@ -285,6 +287,10 @@ export type MeErrors = {
      * Not authenticated.
      */
     401: ApiErrorResponse
+    /**
+     * The caller has no local profile yet.
+     */
+    404: ApiErrorResponse
 }
 
 export type MeError = MeErrors[keyof MeErrors]

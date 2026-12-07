@@ -82,8 +82,9 @@ it('refreshes the session once and replays the request on a 401', async () => {
                       firstName: 'Ada',
                       id: 'user-1',
                       lastName: 'Lovelace',
-                      role: 'USER',
-                      teamId: '',
+                      permissions: [],
+                      updatedAt: 0,
+                      username: 'ada',
                   })
         }),
         http.post(endpoint('/api/auth/refresh'), () => {

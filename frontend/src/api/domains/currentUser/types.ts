@@ -1,12 +1,12 @@
 export type CurrentUser = {
     id: string
+    username: string
     email: string
     firstName: string
     lastName: string
-    /** Free-form: the backend has no closed set of roles yet. */
-    role: string
-    teamId: string
+    permissions: string[]
     createdAt: Date
+    updatedAt: Date
 }
 
 export type ProfileUpdate = Pick<CurrentUser, 'firstName' | 'lastName'>

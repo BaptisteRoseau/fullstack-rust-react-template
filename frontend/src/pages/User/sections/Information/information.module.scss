@@ -22,6 +22,12 @@
     }
 }
 
+.permissions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-1;
+}
+
 .form {
     display: flex;
     flex-direction: column;

@@ -158,8 +158,8 @@ export const logout = <ThrowOnError extends boolean = false>(
     })
 
 /**
- * Return the current user's profile: the OIDC provider's claims, with the
- * display name and registration date of the locally stored row when it exists.
+ * Return the current user's complete profile, as stored locally: identity,
+ * display name, permissions and timestamps.
  */
 export const me = <ThrowOnError extends boolean = false>(
     options?: Options<MeData, ThrowOnError>,
