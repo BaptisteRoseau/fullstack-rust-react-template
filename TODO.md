@@ -26,6 +26,13 @@
 - [x] Make openapi2skill write markdownlint-passing files
 - [x] Payment trait
 - [ ] Management commands binary
+- [ ] Removed code memory (file with the commit IDs + one-liner of the deleted features/backends)
+- [ ] Permission management (create/update/read/delete - user/file..)
+- [ ] Atomic transactions instead of write lock for database calls
+- [ ] Custom Linter:
+    - [ ] db should always commit
+    - [ ] app_core should always use app_core models in/out (same for each other layer)
+- [ ] Split read/write operations for Storage backend (similar to database)
 
 ## Infra
 
@@ -262,6 +269,12 @@
 - [x] CLAUDE.md and other LLM templates
 - [ ] Redaction simplifier
 - [ ] Git workflow
+
+- [ ] User guide (.md -> site): https://pandoc.org/
+    - [ ] Include screenshots and page href links
+- [ ] API documentation (openapi -> site): redocly
+- [ ] Developper documentation ??? (schemas ? Is it usefull at all ?)
+- [ ] Crates documentation generation (free so might as well add it to the developper docs..)
 
 ### Extras
 
