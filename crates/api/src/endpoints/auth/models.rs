@@ -1,5 +1,5 @@
+use app_core::models::User;
 use authenticator::UserInfo;
-use database::models::User;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToResponse, ToSchema};
 

@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::access::ensure_owner;
 use crate::error::CoreError;
-use crate::models::api_key_from_db;
+use crate::models::ApiKey;
 use authenticator::{Authenticator, Caller};
 use database::Database;
 
@@ -13,9 +13,9 @@ use database::Database;
 pub async fn list_api_keys(
     db: &Arc<RwLock<dyn Database>>,
     caller: &Caller,
-) -> Result<Vec<models::ApiKey>, CoreError> {
+) -> Result<Vec<ApiKey>, CoreError> {
     let db_keys = db.read().await.read_api_keys_by_owner(caller.id).await?;
-    db_keys.into_iter().map(api_key_from_db).collect()
+    db_keys.into_iter().map(ApiKey::try_from).collect()
 }
 
 /// Creates a key owned by the caller. Returns the raw key, which is never stored.
@@ -24,7 +24,7 @@ pub async fn create_api_key(
     caller: &Caller,
     name: String,
     permissions: Vec<rbac::Permissions>,
-) -> Result<(String, models::ApiKey), CoreError> {
+) -> Result<(String, ApiKey), CoreError> {
     let permissions_json = serde_json::to_value(&permissions)?;
     loop {
         let raw_key = generate_random_key();
@@ -36,7 +36,7 @@ pub async fn create_api_key(
             .await;
         match created {
             Ok(db_key) => {
-                let api_key = api_key_from_db(db_key)?;
+                let api_key = ApiKey::try_from(db_key)?;
                 return Ok((raw_key, api_key));
             }
             Err(e) if e.is_hash_collision() => continue,
@@ -50,7 +50,7 @@ pub async fn get_api_key(
     db: &Arc<RwLock<dyn Database>>,
     caller: &Caller,
     id: Uuid,
-) -> Result<models::ApiKey, CoreError> {
+) -> Result<ApiKey, CoreError> {
     let db_key = db
         .read()
         .await
@@ -58,7 +58,7 @@ pub async fn get_api_key(
         .await
         .map_err(|error| CoreError::from_database(*error))?;
     ensure_owner(caller, db_key.owner, id)?;
-    api_key_from_db(db_key)
+    ApiKey::try_from(db_key)
 }
 
 /// Deletes one key and drops its cached validation, so it is refused at once.

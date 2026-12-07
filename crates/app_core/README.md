@@ -25,8 +25,21 @@ One module per domain concept, each a set of free functions rather than a struct
   cache it afterwards, for at most 300s.
 - [`error::CoreError`](src/error.rs) — the crate-wide error enum. See the error convention
   in [crates/README.md](../README.md).
-- [`models`](src/models.rs) — conversions from [database](../database) row structs to the
-  shared [models](../models) types (e.g. `api_key_from_db`).
+- [`models`](src/models) — the domain models: `User`, `NewUser`, `UserUpdate`, `ApiKey`,
+  `UserInvoiceInfo`. See [Models](#models).
+
+## Models
+
+The structs under [src/models](src/models) are the inputs and outputs of every public function.
+A function never takes or returns a `database::models` row, so a column renamed by a migration
+stops at this crate instead of changing the API and MCP contracts.
+
+Each model converts itself from the `database` row it is read from (`TryFrom<database::models::User>
+for User`), and into the `database` input it is written as (`From<UserUpdate> for UserPatch`). The
+upper layers, [api](../api) and [mcp](../mcp), write their own `From<app_core::models::X>`. A
+model is plain data: no I/O, no trait of its own.
+
+One file per struct, named after it in snake_case. `mod.rs` only declares and re-exports them.
 
 ## Access checks
 
@@ -49,7 +62,7 @@ app_core/
 │   ├── access.rs    # the access checks shared by every domain module
 │   ├── api_key.rs   # API key issuing, listing, reading and deleting
 │   ├── user.rs      # user registration and profile updates
-│   ├── models.rs    # database row -> shared model conversions
+│   ├── models/      # domain models and their conversions from and into database rows
 │   ├── error.rs     # CoreError
 │   └── lib.rs
 ├── tests/           # access checks, run against the in-memory database

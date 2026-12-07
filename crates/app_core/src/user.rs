@@ -3,14 +3,11 @@ use std::sync::Arc;
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
-use database::{
-    Database,
-    error::DatabaseError,
-    models::{User, UserPatch},
-};
+use database::{Database, error::DatabaseError};
 
 use crate::access::ensure_owner;
 use crate::error::CoreError;
+use crate::models::{NewUser, User, UserUpdate};
 
 /// Registers a user from OIDC identity claims (`sub`, `preferred_username`,
 /// `given_name`, `family_name`, `email`): creates the row on first login,
@@ -26,11 +23,12 @@ pub async fn register(
     last_name: String,
     email: String,
 ) -> Result<User, CoreError> {
-    Ok(db
+    let row = db
         .write()
         .await
         .register(id, username, first_name, last_name, email)
-        .await?)
+        .await?;
+    User::try_from(row)
 }
 
 /// Reads the locally stored profile, or `None` when the user never logged in.
@@ -44,7 +42,7 @@ pub async fn read_profile(
     ensure_owner(caller, id, id)?;
     let user = db.read().await.read_user(id).await;
     match user {
-        Ok(user) => Ok(Some(user)),
+        Ok(user) => Ok(Some(User::try_from(user)?)),
         Err(e) if matches!(*e, DatabaseError::NotFound(_)) => Ok(None),
         Err(e) => Err(CoreError::DatabaseError(e)),
     }
@@ -61,35 +59,39 @@ pub async fn update_profile(
     last_name: String,
 ) -> Result<User, CoreError> {
     ensure_owner(caller, id, id)?;
-    let patch = User::build_patch(id)
-        .set_first_name(first_name)
-        .set_last_name(last_name);
-
-    db.write()
-        .await
-        .update_user(patch)
-        .await
-        .map_err(|error| CoreError::from_database(*error))
+    update_user(
+        db,
+        UserUpdate {
+            id,
+            first_name: Some(first_name),
+            last_name: Some(last_name),
+            ..UserUpdate::default()
+        },
+    )
+    .await
 }
 
 /// Creates a user row from the given fields.
 pub async fn create_user(
     db: &Arc<RwLock<dyn Database>>,
-    user: UserPatch,
+    user: NewUser,
 ) -> Result<User, CoreError> {
-    Ok(db.write().await.create_user(user).await?)
+    let row = db.write().await.create_user(user.into()).await?;
+    User::try_from(row)
 }
 
 /// Applies the fields the patch sets. A missing user answers `NotFound`.
 pub async fn update_user(
     db: &Arc<RwLock<dyn Database>>,
-    user: UserPatch,
+    user: UserUpdate,
 ) -> Result<User, CoreError> {
-    db.write()
+    let row = db
+        .write()
         .await
-        .update_user(user)
+        .update_user(user.into())
         .await
-        .map_err(|error| CoreError::from_database(*error))
+        .map_err(|error| CoreError::from_database(*error))?;
+    User::try_from(row)
 }
 
 /// Reads one user. A missing user answers `NotFound`.
@@ -97,11 +99,13 @@ pub async fn get_user(
     db: &Arc<RwLock<dyn Database>>,
     id: Uuid,
 ) -> Result<User, CoreError> {
-    db.read()
+    let row = db
+        .read()
         .await
         .read_user(id)
         .await
-        .map_err(|error| CoreError::from_database(*error))
+        .map_err(|error| CoreError::from_database(*error))?;
+    User::try_from(row)
 }
 
 /// Deletes one user. A missing user answers `NotFound`.

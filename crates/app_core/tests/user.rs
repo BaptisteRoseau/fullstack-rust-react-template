@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use app_core::error::CoreError;
+use app_core::models::UserUpdate;
 use database::Database;
-use database::models::User;
 use database::testing::MockDatabase;
 use tokio::sync::RwLock;
 use uuid::Uuid;
@@ -61,9 +61,13 @@ async fn test_get_user_answers_not_found_for_a_missing_user() {
 async fn test_update_user_changes_the_patched_fields() {
     let (mock, db) = databases();
     let id = registered_user(&db).await;
-    let patch = User::build_patch(id).set_first_name("Jane".to_string());
+    let update = UserUpdate {
+        id,
+        first_name: Some("Jane".to_string()),
+        ..UserUpdate::default()
+    };
 
-    let user = app_core::user::update_user(&db, patch).await;
+    let user = app_core::user::update_user(&db, update).await;
 
     assert!(
         matches!(user, Ok(ref user) if user.first_name == "Jane" && user.last_name == "Doe"),
@@ -77,9 +81,13 @@ async fn test_update_user_changes_the_patched_fields() {
 async fn test_update_user_answers_not_found_for_a_missing_user() {
     let (mock, db) = databases();
     let missing = Uuid::new_v4();
-    let patch = User::build_patch(missing).set_first_name("Jane".to_string());
+    let update = UserUpdate {
+        id: missing,
+        first_name: Some("Jane".to_string()),
+        ..UserUpdate::default()
+    };
 
-    let user = app_core::user::update_user(&db, patch).await;
+    let user = app_core::user::update_user(&db, update).await;
 
     assert!(
         matches!(user, Err(CoreError::NotFound(_))),

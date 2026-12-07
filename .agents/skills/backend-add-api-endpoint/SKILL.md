@@ -32,7 +32,10 @@ One struct per request body, response body or parameter set, named
 The derives and the `camelCase` rule are in the template. Every doc comment is published in the
 OpenAPI document, so write it for the API consumer, not for yourself.
 
-Put `From<DomainType>` conversions here, so the handler stays free of mapping code.
+Put `From<app_core::models::X>` conversions here, so the handler stays free of mapping code. The
+domain models live in `app_core::models` and are what `app_core` takes and returns; the upper
+layer writes the conversion. Never name a `database::models` row here: if `app_core` returns one,
+fix `app_core` first.
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -69,7 +72,7 @@ Rules:
 - Request body structs also derive `Deserialize`.
 - Query/path param structs also derive `IntoParams`.
 - Always use `#[serde(rename_all = "camelCase")]`.
-- Add `From<DomainType>` conversions here when mapping from `app_core` models.
+- Add `From<app_core::models::X>` conversions here. Never import `database::models`.
 
 ## 3. Fill in `endpoints.rs`
 

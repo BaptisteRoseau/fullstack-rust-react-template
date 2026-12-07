@@ -32,6 +32,6 @@ pub(crate) struct GetWidgetParams {
 
 // Convert from the app_core model here, so the handler stays free of mapping code.
 //
-// impl From<models::Widget> for GetWidgetResponse {
-//     fn from(widget: models::Widget) -> Self { ... }
+// impl From<app_core::models::Widget> for GetWidgetResponse {
+//     fn from(widget: app_core::models::Widget) -> Self { ... }
 // }

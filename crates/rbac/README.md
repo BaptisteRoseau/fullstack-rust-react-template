@@ -4,7 +4,7 @@ Roles, scopes and permission checks. Answers one question: can this user do this
 this object?
 
 This is not a service crate: it holds pure data and logic, no trait, no backend, no I/O.
-[app_core](../app_core), [api](../api) and [models](../models) depend on it; it depends on
+[app_core](../app_core) and [api](../api) depend on it; it depends on
 nothing in the workspace.
 
 ## Public surface

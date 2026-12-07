@@ -1,5 +1,5 @@
+use app_core::models::User;
 use chrono::{DateTime, Utc};
-use database::models::User;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

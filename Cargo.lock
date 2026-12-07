@@ -126,7 +126,6 @@ dependencies = [
  "mcp",
  "metrics",
  "metrics-exporter-prometheus",
- "models",
  "rbac",
  "regex",
  "serde",
@@ -153,10 +152,10 @@ dependencies = [
  "async-trait",
  "authenticator",
  "cache",
+ "chrono",
  "config",
  "database",
  "logging",
- "models",
  "rand 0.10.2",
  "rbac",
  "serde",
@@ -2888,16 +2887,6 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "models"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "rbac",
- "serde",
- "uuid",
 ]
 
 [[package]]

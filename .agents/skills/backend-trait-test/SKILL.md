@@ -9,7 +9,7 @@ description: Use when adding or changing a trait, a backend or a test double in 
 
 Most crates in `crates/` expose **one trait** and **one or more backends** implementing it. Test the trait's contract once, then run that same suite against every backend. A new backend either satisfies it or does not.
 
-**Apply this skill when** the crate has a trait in `src/<mycrate>.rs` and implementations in `src/backends/` (`cache`, `database`, `storage`, `authenticator`). **Skip it** for crates with no backends (`api`, `app_core`, `config`, `models`, the `*_derive` proc-macros).
+**Apply this skill when** the crate has a trait in `src/<mycrate>.rs` and implementations in `src/backends/` (`cache`, `database`, `storage`, `authenticator`). **Skip it** for crates with no backends (`api`, `app_core`, `config`, the `*_derive` proc-macros).
 
 ```txt
 crates/mycrate

@@ -31,8 +31,9 @@ Every model derives `Debug` and `#[serde(rename_all = "camelCase")]`, plus:
 | Request body | `Deserialize`, `ToSchema` |
 | Query or path parameters | `Deserialize`, `ToSchema`, `IntoParams` |
 
-Conversions from `app_core` models are implemented here as `From<T>`, so handlers stay free of
-mapping code.
+Conversions from `app_core::models` are implemented here as `From<T>`, so handlers stay free of
+mapping code. A model here never names a `database::models` row: `app_core` returns its own
+models, and this layer converts from them.
 
 ## Handlers
 

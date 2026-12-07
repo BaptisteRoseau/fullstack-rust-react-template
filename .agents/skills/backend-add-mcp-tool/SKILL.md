@@ -65,7 +65,8 @@ Rules:
 - Parameter structs also derive `Deserialize`; result structs also derive `Serialize`.
 - `JsonSchema` generates the tool's `inputSchema`, so **each field's doc comment is read by
   the model** deciding how to call the tool. Write them for that reader, not for yourself.
-- Add `From<DomainType>` conversions here, so the tool stays free of mapping code.
+- Add `From<app_core::models::X>` conversions here, so the tool stays free of mapping code. The
+  domain models live in `app_core::models`; never import a `database::models` row.
 - Omit any field the caller did not ask for. Permissions, hashes and internal ids do not
   belong in a result.
 

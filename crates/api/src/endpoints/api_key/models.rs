@@ -1,3 +1,4 @@
+use app_core::models::ApiKey;
 use serde::{Deserialize, Serialize};
 use utoipa::{ToResponse, ToSchema};
 use uuid::Uuid;
@@ -20,7 +21,7 @@ pub(crate) struct CreateApiKeyResponse {
 }
 
 impl CreateApiKeyResponse {
-    pub fn new(raw_key: String, api_key: models::ApiKey) -> Self {
+    pub fn new(raw_key: String, api_key: ApiKey) -> Self {
         Self {
             id: api_key.id,
             name: api_key.name,
@@ -44,8 +45,8 @@ pub(crate) struct GetApiKeyResponse {
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
-impl From<models::ApiKey> for GetApiKeyResponse {
-    fn from(key: models::ApiKey) -> Self {
+impl From<ApiKey> for GetApiKeyResponse {
+    fn from(key: ApiKey) -> Self {
         Self {
             id: key.id,
             name: key.name,

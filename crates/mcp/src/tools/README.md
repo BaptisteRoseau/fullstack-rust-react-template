@@ -33,8 +33,9 @@ Every model derives `Debug`, `JsonSchema` and `#[serde(rename_all = "camelCase")
 `JsonSchema` is what gives the tool its `inputSchema`, so **every field's doc comment is
 read by the model** that decides how to call the tool. Write them for that reader.
 
-Conversions from `app_core` and `database` models are implemented here as `From<T>`, so
-tools stay free of mapping code.
+Conversions from `app_core::models` are implemented here as `From<T>`, so tools stay free of
+mapping code. A model here never names a `database::models` row: `app_core` returns its own
+models, and this layer converts from them.
 
 ## MCP Tools
 
