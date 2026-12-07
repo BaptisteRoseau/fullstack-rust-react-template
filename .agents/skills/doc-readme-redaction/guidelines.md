@@ -98,7 +98,7 @@ and what it is for:
 
 ```md
 - [`init_logger(debug: bool, json: bool)`](src/lib.rs) — call once, at startup.
-- [`error::CoreError`](src/error.rs) — the crate-wide error enum. See the error convention
+- [`error::AppCoreError`](src/error.rs) — the crate-wide error enum. See the error convention
   in [crates/README.md](../README.md).
 ```
 

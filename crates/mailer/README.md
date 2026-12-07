@@ -12,4 +12,4 @@ depends on this crate yet.
   mailbox), `EmailBuilder` (fills in a template) and `Email` (ready to send).
 - [`templates.rs`](src/templates.rs) — `Template` picks an `Archetype` and a `Language`;
   `Archetype::content` renders the title and HTML body for that language.
-- [`error.rs`](src/error.rs) — `Error`, wrapping `lettre::error::Error`.
+- [`error.rs`](src/error.rs) — `MailerError`, wrapping `lettre::error::Error`.

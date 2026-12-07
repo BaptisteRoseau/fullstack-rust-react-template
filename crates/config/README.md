@@ -10,7 +10,7 @@ every other layer.
 | [defaults.rs](src/defaults.rs) | One `DEFAULT_*` constant per setting. Every setting has one |
 | [cli.rs](src/cli.rs) | `CliConfig`: the flat Clap parser for flags, environment variables and the config file |
 | [config.rs](src/config.rs) | `Config` and its sub-structs, built from `CliConfig` |
-| [error.rs](src/error.rs) | `ConfigParsingError` |
+| [error.rs](src/error.rs) | `ConfigError` |
 
 Only `Config` and its sub-structs are public. `CliConfig` stays private to the crate.
 
@@ -45,7 +45,7 @@ pub(crate) port: u16,
 [config.rs](src/config.rs). It is the only place a `CliConfig` field is read. A sub-config that can
 be switched off is an `Option`, built there only when the feature is on.
 
-`Config::validate` runs before the conversion. It returns a `ConfigParsingError` for incompatible
+`Config::validate` runs before the conversion. It returns a `ConfigError` for incompatible
 options, and logs a `warn!` for options that are ignored or deprecated.
 
 ## Skills

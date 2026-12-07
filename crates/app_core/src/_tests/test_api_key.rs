@@ -116,7 +116,7 @@
 //     );
 //     assert!(result.is_err(), "expected error from sentinel, got Ok");
 //     // Should NOT be a hash collision error (that was retried)
-//     if let Err(crate::error::CoreError::DatabaseError(e)) = &result {
+//     if let Err(crate::error::AppCoreError::DatabaseError(e)) = &result {
 //         assert!(
 //             !e.is_hash_collision(),
 //             "error should not be a hash collision after retry, got: {e:?}"

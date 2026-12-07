@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::error::Error;
+use crate::error::MailerError;
 use crate::templates::Template;
 
 use lettre::message::{Mailbox, MessageBuilder};
@@ -17,7 +17,7 @@ impl Email {
         Self { mailer, email }
     }
 
-    pub fn send(&self) -> Result<(), Error> {
+    pub fn send(&self) -> Result<(), MailerError> {
         todo!();
         // self.mailer.send(&self.email)?;
         Ok(())
@@ -43,7 +43,7 @@ impl EmailBuilder {
         }
     }
 
-    pub fn build(&self) -> Result<Email, Error> {
+    pub fn build(&self) -> Result<Email, MailerError> {
         todo!();
         // let message_content = self.template.content();
         // let email = self

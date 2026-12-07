@@ -1,5 +1,5 @@
 #[derive(thiserror::Error, Debug)]
-pub enum CoreError {
+pub enum AppCoreError {
     #[error(transparent)]
     DatabaseError(#[from] Box<database::error::DatabaseError>),
     #[error("Could not find {0}")]
@@ -10,7 +10,7 @@ pub enum CoreError {
     AuthenticatorError(#[from] Box<authenticator::error::AuthenticatorError>),
 }
 
-impl CoreError {
+impl AppCoreError {
     /// Keeps a missing row a `NotFound`, any other database failure stays a `DatabaseError`.
     pub(crate) fn from_database(error: database::error::DatabaseError) -> Self {
         match error {

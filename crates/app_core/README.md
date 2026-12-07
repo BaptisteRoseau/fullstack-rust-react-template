@@ -23,7 +23,7 @@ One module per domain concept, each a set of free functions rather than a struct
   `delete_api_key` also asks the `Authenticator` to forget the key's cached validation,
   after the row is gone. A validation that read the row just before the delete can still
   cache it afterwards, for at most 300s.
-- [`error::CoreError`](src/error.rs) — the crate-wide error enum. See the error convention
+- [`error::AppCoreError`](src/error.rs) — the crate-wide error enum. See the error convention
   in [crates/README.md](../README.md).
 - [`models`](src/models) — the domain models: `User`, `NewUser`, `UserUpdate`, `ApiKey`,
   `UserInvoiceInfo`. See [Models](#models).
@@ -48,7 +48,7 @@ Every function reading or changing stored data on behalf of someone takes the ca
 [`AccessControl::has_access`](../rbac/src/access_control.rs). The protocol crates, [api](../api)
 and [mcp](../mcp), only pass the caller along, so a new entry point cannot forget a check.
 
-A refusal answers `CoreError::NotFound`, the same as a missing object, so a caller cannot
+A refusal answers `AppCoreError::NotFound`, the same as a missing object, so a caller cannot
 learn that someone else's object exists. The ownership check lives in
 [access.rs](src/access.rs).
 
@@ -63,7 +63,7 @@ app_core/
 │   ├── api_key.rs   # API key issuing, listing, reading and deleting
 │   ├── user.rs      # user registration and profile updates
 │   ├── models/      # domain models and their conversions from and into database rows
-│   ├── error.rs     # CoreError
+│   ├── error.rs     # AppCoreError
 │   └── lib.rs
 ├── tests/           # access checks, run against the in-memory database
 └── Cargo.toml

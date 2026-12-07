@@ -1,4 +1,4 @@
-use app_core::error::CoreError;
+use app_core::error::AppCoreError;
 
 /// Everything a tool of this crate can fail with.
 ///
@@ -12,7 +12,7 @@ pub(crate) enum McpError {
     #[error("No caller was attached to the request")]
     MissingCaller,
     #[error(transparent)]
-    CoreError(#[from] CoreError),
+    AppCoreError(#[from] AppCoreError),
     #[error("Could not serialize the tool result: {0}")]
     SerializationError(#[from] serde_json::Error),
 }

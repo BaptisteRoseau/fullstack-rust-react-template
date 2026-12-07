@@ -1,5 +1,5 @@
 use crate::{error::ApiError, extractors::error::ExtractorError};
-use app_core::error::CoreError;
+use app_core::error::AppCoreError;
 use authenticator::error::AuthenticatorError;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -129,7 +129,7 @@ impl From<ApiError> for ApiErrorResponse {
             ApiError::Unauthorized => ApiErrorResponse::unauthorized(),
             ApiError::NotFound(_) => ApiErrorResponse::not_found(),
             ApiError::IoError(_) => ApiErrorResponse::unexpected(),
-            ApiError::CoreError(e) => e.into(),
+            ApiError::AppCoreError(e) => e.into(),
             ApiError::ExtractorError(e) => e.into(),
             ApiError::StorageError(_) => ApiErrorResponse::unexpected(),
             ApiError::TooManyRequests(_) => ApiErrorResponse::too_many_requests(),
@@ -155,10 +155,10 @@ impl From<ExtractorError> for ApiErrorResponse {
     }
 }
 
-impl From<CoreError> for ApiErrorResponse {
-    fn from(val: CoreError) -> Self {
+impl From<AppCoreError> for ApiErrorResponse {
+    fn from(val: AppCoreError) -> Self {
         match val {
-            CoreError::NotFound(_) => ApiErrorResponse::not_found(),
+            AppCoreError::NotFound(_) => ApiErrorResponse::not_found(),
             _ => ApiErrorResponse::unexpected(),
         }
     }

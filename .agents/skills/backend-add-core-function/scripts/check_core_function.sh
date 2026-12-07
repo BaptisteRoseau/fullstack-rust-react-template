@@ -37,8 +37,8 @@ done < <(grep -rn '::backends::' --include='*.rs' crates/app_core/src || true)
 echo "Boxed app_core errors:"
 while read -r hit; do
     [ -z "$hit" ] && continue
-    report "$hit returns Box<CoreError>; return CoreError"
-done < <(grep -rn 'Box<CoreError>' --include='*.rs' crates/app_core/src || true)
+    report "$hit returns Box<AppCoreError>; return AppCoreError"
+done < <(grep -rn 'Box<AppCoreError>' --include='*.rs' crates/app_core/src || true)
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures app_core layer problem(s) found."

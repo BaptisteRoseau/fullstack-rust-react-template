@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use app_core::error::CoreError;
+use app_core::error::AppCoreError;
 use authenticator::backends::Keycloak;
 use authenticator::{Authenticator, Caller};
 use cache::Cache;
@@ -77,7 +77,7 @@ async fn test_read_profile_hides_other_users() {
     let profile = app_core::user::read_profile(&db, &caller(stranger), owner).await;
 
     assert!(
-        matches!(profile, Err(CoreError::NotFound(_))),
+        matches!(profile, Err(AppCoreError::NotFound(_))),
         "another user's profile must answer NotFound, got {profile:?}"
     );
 }
@@ -98,7 +98,7 @@ async fn test_update_profile_refuses_other_users() {
     .await;
 
     assert!(
-        matches!(result, Err(CoreError::NotFound(_))),
+        matches!(result, Err(AppCoreError::NotFound(_))),
         "another user's profile must not be changed, got {result:?}"
     );
     let first_name = &mock.read().await.users[&owner].first_name;
@@ -135,7 +135,7 @@ async fn test_get_api_key_hides_other_users_keys() {
     let read = app_core::api_key::get_api_key(&db, &stranger, created.id).await;
 
     assert!(
-        matches!(read, Err(CoreError::NotFound(_))),
+        matches!(read, Err(AppCoreError::NotFound(_))),
         "another user's key must answer NotFound, got {read:?}"
     );
 }
@@ -149,7 +149,7 @@ async fn test_get_api_key_unknown_id_is_not_found() {
         app_core::api_key::get_api_key(&db, &caller(Uuid::new_v4()), unknown).await;
 
     assert!(
-        matches!(read, Err(CoreError::NotFound(_))),
+        matches!(read, Err(AppCoreError::NotFound(_))),
         "an unknown key must answer NotFound, got {read:?}"
     );
 }
@@ -171,7 +171,7 @@ async fn test_delete_api_key_refuses_other_users() {
             .await;
 
     assert!(
-        matches!(result, Err(CoreError::NotFound(_))),
+        matches!(result, Err(AppCoreError::NotFound(_))),
         "another user's key must not be deleted, got {result:?}"
     );
     assert!(

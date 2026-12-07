@@ -37,7 +37,7 @@ struct under [src/models](../../../crates/app_core/src/models) and re-export it 
 
     ```rust
     impl TryFrom<database::models::User> for User {
-        type Error = CoreError;
+        type Error = AppCoreError;
 
         fn try_from(row: database::models::User) -> Result<Self, Self::Error> { ... }
     }
@@ -61,13 +61,13 @@ pub async fn get_api_key(
     db: &Arc<RwLock<dyn Database>>,
     caller: &Caller,
     id: Uuid,
-) -> Result<ApiKey, CoreError> {
+) -> Result<ApiKey, AppCoreError> {
     let db_key = db
         .read()
         .await
         .read_api_key_by_id(id)
         .await
-        .map_err(|error| CoreError::from_database(*error))?;
+        .map_err(|error| AppCoreError::from_database(*error))?;
     ensure_owner(caller, db_key.owner, id)?;
     ApiKey::try_from(db_key)
 }
@@ -78,8 +78,8 @@ pub async fn get_api_key(
 - Lock only around each call to the service: `db.read().await.<call>().await`. Never bind the
   guard to a variable that lives across other work, such as a second service call or a
   conversion. A held write lock blocks every other request in the process.
-- Return `Result<_, CoreError>`, never `Box<CoreError>`. Map a database error with
-  `CoreError::from_database(*error)` so a missing row stays `NotFound`.
+- Return `Result<_, AppCoreError>`, never `Box<AppCoreError>`. Map a database error with
+  `AppCoreError::from_database(*error)` so a missing row stays `NotFound`.
 
 ## 4. Check access in the function
 
@@ -87,7 +87,7 @@ A function reading or changing stored data on behalf of someone takes `caller: &
 `authenticator` and checks access itself, with `ensure_owner` from
 [access.rs](../../../crates/app_core/src/access.rs) or a new check written there.
 
-- A refusal answers `CoreError::NotFound`, the same as a missing object, so a caller cannot learn
+- A refusal answers `AppCoreError::NotFound`, the same as a missing object, so a caller cannot learn
   that someone else's object exists.
 - Read the row, check, then act: `delete_api_key` reads the key, checks its owner, and only then
   deletes it.

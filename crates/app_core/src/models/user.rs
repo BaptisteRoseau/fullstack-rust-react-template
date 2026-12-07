@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use crate::error::CoreError;
+use crate::error::AppCoreError;
 
 /// A user as stored locally: the identity claims synced from the provider, and the
 /// display name the user owns.
@@ -18,7 +18,7 @@ pub struct User {
 }
 
 impl TryFrom<database::models::User> for User {
-    type Error = CoreError;
+    type Error = AppCoreError;
 
     fn try_from(row: database::models::User) -> Result<Self, Self::Error> {
         Ok(Self {

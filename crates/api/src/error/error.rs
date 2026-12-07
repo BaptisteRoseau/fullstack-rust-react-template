@@ -1,4 +1,4 @@
-use app_core::error::CoreError;
+use app_core::error::AppCoreError;
 use authenticator::error::AuthenticatorError;
 use axum::{http::StatusCode, response::IntoResponse};
 use std::fmt::Debug;
@@ -24,7 +24,7 @@ pub enum ApiError {
     #[error("Hardware Error: {0}")]
     IoError(#[from] std::io::Error),
     #[error(transparent)]
-    CoreError(#[from] CoreError),
+    AppCoreError(#[from] AppCoreError),
     #[error(transparent)]
     ExtractorError(#[from] ExtractorError),
     #[error(transparent)]

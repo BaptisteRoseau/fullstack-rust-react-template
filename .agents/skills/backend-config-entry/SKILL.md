@@ -57,7 +57,7 @@ when the feature is on. Copy the `prometheus` block in the same file.
 
 Edit `Config::validate` only if the setting can conflict with another one:
 
-- Incompatible or malformed values: return a `ConfigParsingError`.
+- Incompatible or malformed values: return a `ConfigError`.
 - Value provided but ignored: `warn!` and continue.
 
 Skip this step otherwise.

@@ -85,7 +85,7 @@ The template shows one tool. Keep to its shape:
   **pass it to `app_core` and let it refuse**. Never compare ids or read a row to decide access
   in a tool: put the check in the `app_core` function, so `api` gets it too. If that function
   takes no caller yet, add one first.
-- A refusal is `CoreError::NotFound`, which `into_tool_result` already reports as not found.
+- A refusal is `AppCoreError::NotFound`, which `into_tool_result` already reports as not found.
 - Return `Result<CallToolResult, ErrorData>` and delegate to a private method returning
   `Result<CallToolResult, McpError>`, so the body can use `?`.
 - Build the answer with `structured(...)`, which fills both `structuredContent` and its text

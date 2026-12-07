@@ -86,7 +86,7 @@ The template shows a read and a write handler. Keep to its shape:
   access, in a handler: the MCP tools call the same `app_core` function and would skip that
   check. If the `app_core` function takes no caller yet, add one first. See the rules in
   [crates/api/README.md](../../../crates/api/README.md#rules).
-- Let `?` convert a `CoreError`: a refusal is `CoreError::NotFound`, which answers 404. Do not
+- Let `?` convert a `AppCoreError`: a refusal is `AppCoreError::NotFound`, which answers 404. Do not
   `map_err` it into another variant.
 - Never lock a service in a handler. Pass the `Arc<RwLock<dyn Trait>>` from the state to
   `app_core` as `&db`; `app_core` locks only around each call to the service, so no lock is

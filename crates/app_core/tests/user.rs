@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use app_core::error::CoreError;
+use app_core::error::AppCoreError;
 use app_core::models::UserUpdate;
 use database::Database;
 use database::testing::MockDatabase;
@@ -50,7 +50,7 @@ async fn test_get_user_answers_not_found_for_a_missing_user() {
     let user = app_core::user::get_user(&db, missing).await;
 
     assert!(
-        matches!(user, Err(CoreError::NotFound(_))),
+        matches!(user, Err(AppCoreError::NotFound(_))),
         "a missing user must answer NotFound, got {user:?}"
     );
     let count = mock.read().await.users.len();
@@ -90,7 +90,7 @@ async fn test_update_user_answers_not_found_for_a_missing_user() {
     let user = app_core::user::update_user(&db, update).await;
 
     assert!(
-        matches!(user, Err(CoreError::NotFound(_))),
+        matches!(user, Err(AppCoreError::NotFound(_))),
         "a missing user must answer NotFound, got {user:?}"
     );
     let count = mock.read().await.users.len();
@@ -120,7 +120,7 @@ async fn test_delete_user_answers_not_found_for_a_missing_user() {
     let result = app_core::user::delete_user(&db, missing).await;
 
     assert!(
-        matches!(result, Err(CoreError::NotFound(_))),
+        matches!(result, Err(AppCoreError::NotFound(_))),
         "a missing user must answer NotFound, got {result:?}"
     );
 }

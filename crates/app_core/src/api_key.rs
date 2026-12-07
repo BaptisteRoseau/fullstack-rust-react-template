@@ -4,7 +4,7 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::access::ensure_owner;
-use crate::error::CoreError;
+use crate::error::AppCoreError;
 use crate::models::ApiKey;
 use authenticator::{Authenticator, Caller};
 use database::Database;
@@ -13,7 +13,7 @@ use database::Database;
 pub async fn list_api_keys(
     db: &Arc<RwLock<dyn Database>>,
     caller: &Caller,
-) -> Result<Vec<ApiKey>, CoreError> {
+) -> Result<Vec<ApiKey>, AppCoreError> {
     let db_keys = db.read().await.read_api_keys_by_owner(caller.id).await?;
     db_keys.into_iter().map(ApiKey::try_from).collect()
 }
@@ -24,7 +24,7 @@ pub async fn create_api_key(
     caller: &Caller,
     name: String,
     permissions: Vec<rbac::Permissions>,
-) -> Result<(String, ApiKey), CoreError> {
+) -> Result<(String, ApiKey), AppCoreError> {
     let permissions_json = serde_json::to_value(&permissions)?;
     loop {
         let raw_key = generate_random_key();
@@ -40,7 +40,7 @@ pub async fn create_api_key(
                 return Ok((raw_key, api_key));
             }
             Err(e) if e.is_hash_collision() => continue,
-            Err(e) => return Err(CoreError::DatabaseError(e)),
+            Err(e) => return Err(AppCoreError::DatabaseError(e)),
         }
     }
 }
@@ -50,13 +50,13 @@ pub async fn get_api_key(
     db: &Arc<RwLock<dyn Database>>,
     caller: &Caller,
     id: Uuid,
-) -> Result<ApiKey, CoreError> {
+) -> Result<ApiKey, AppCoreError> {
     let db_key = db
         .read()
         .await
         .read_api_key_by_id(id)
         .await
-        .map_err(|error| CoreError::from_database(*error))?;
+        .map_err(|error| AppCoreError::from_database(*error))?;
     ensure_owner(caller, db_key.owner, id)?;
     ApiKey::try_from(db_key)
 }
@@ -68,13 +68,13 @@ pub async fn delete_api_key(
     authenticator: &Arc<RwLock<dyn Authenticator>>,
     caller: &Caller,
     id: Uuid,
-) -> Result<(), CoreError> {
+) -> Result<(), AppCoreError> {
     let db_key = db
         .read()
         .await
         .read_api_key_by_id(id)
         .await
-        .map_err(|error| CoreError::from_database(*error))?;
+        .map_err(|error| AppCoreError::from_database(*error))?;
     ensure_owner(caller, db_key.owner, id)?;
     db.write().await.delete_api_key(id).await?;
     authenticator

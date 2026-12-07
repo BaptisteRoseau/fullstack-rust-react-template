@@ -1,4 +1,4 @@
-use crate::error::ConfigParsingError;
+use crate::error::ConfigError;
 use std::net::IpAddr;
 use tracing::warn;
 
@@ -129,15 +129,15 @@ fn split_list(value: &str) -> Vec<String> {
 }
 
 impl Config {
-    pub fn parse() -> Result<Self, ConfigParsingError> {
+    pub fn parse() -> Result<Self, ConfigError> {
         Self::try_from(CliConfig::parse_with_file()?)
     }
 }
 
 impl TryFrom<CliConfig> for Config {
-    type Error = ConfigParsingError;
+    type Error = ConfigError;
 
-    fn try_from(value: CliConfig) -> Result<Self, ConfigParsingError> {
+    fn try_from(value: CliConfig) -> Result<Self, ConfigError> {
         Self::validate(&value)?;
 
         let prometheus = if value.no_prometheus {
@@ -215,12 +215,12 @@ impl TryFrom<CliConfig> for Config {
 }
 
 impl Config {
-    /// Verifies the CLI configuration is valid, throw a [`ConfigParsingError`] is not.
+    /// Verifies the CLI configuration is valid, throw a [`ConfigError`] is not.
     ///
     /// For example, makes sure the PEM key **AND** certificate are provided
     /// if the server is in production mode.
-    fn validate(cli_config: &CliConfig) -> Result<(), ConfigParsingError> {
-        // Errors: Incompatible config, these return ConfigParsingError
+    fn validate(cli_config: &CliConfig) -> Result<(), ConfigError> {
+        // Errors: Incompatible config, these return ConfigError
 
         // Warnings: Ignored or deprecated configs
         if cli_config.no_prometheus

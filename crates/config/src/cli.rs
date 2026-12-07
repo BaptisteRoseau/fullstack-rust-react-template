@@ -1,5 +1,5 @@
 use crate::defaults::*;
-use crate::error::ConfigParsingError;
+use crate::error::ConfigError;
 use clap::Parser;
 use serde::Deserialize;
 use std::fs;
@@ -206,7 +206,7 @@ impl CliConfig {
     /// Loads the configuration file and updates its value with the provided CLI/ENV arguments.
     ///
     /// The CLI/ENV arguments take precedence over the configuration file.
-    pub fn parse_with_file() -> Result<CliConfig, ConfigParsingError> {
+    pub fn parse_with_file() -> Result<CliConfig, ConfigError> {
         let mut config: CliConfig = Self::parse();
 
         let mut file_config: Option<CliConfig> = None;

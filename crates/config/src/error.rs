@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 #[derive(Error, Debug)]
-pub enum ConfigParsingError {
+pub enum ConfigError {
     #[error("'{0}' does not exist")]
     NotFound(String),
     #[error("MissingPemPubCert")]
