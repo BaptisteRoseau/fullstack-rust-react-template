@@ -7,7 +7,7 @@ use axum::http::{HeaderMap, header};
 use axum::response::IntoResponse;
 use storage::Storage;
 
-use super::models::{PostUploadParams, PutUploadResponse};
+use super::models::{PutUploadParams, PutUploadResponse};
 use crate::endpoints::storage::models::DeleteRemoveResponse;
 use crate::error::{ApiError, ApiErrorResponse};
 use crate::models::UserToken;
@@ -25,7 +25,7 @@ crate::endpoints::macros::declare_tag!(
     request_body(content = String, content_type = "application/octet-stream", description = "The raw file content"),
     params(
         ("file" = String, Path, description = "The file path/name to store"),
-        PostUploadParams,
+        PutUploadParams,
     ),
     responses(
         (status = OK, body = PutUploadResponse, description = "File has been successfully uploaded."),
@@ -37,7 +37,7 @@ pub(crate) async fn upload(
     _user: Option<UserToken>,
     State(storage): State<Arc<dyn Storage>>,
     Path(file): Path<String>,
-    Query(params): Query<PostUploadParams>,
+    Query(params): Query<PutUploadParams>,
     body: Bytes,
 ) -> Result<impl IntoResponse, ApiError> {
     let storage_params = params.into_storage_parameters();

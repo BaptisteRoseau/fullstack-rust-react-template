@@ -8,7 +8,7 @@ use utoipa::{IntoParams, ToResponse, ToSchema};
 /// All fields are optional; defaults to gzip compression with lossy image compression.
 #[derive(Debug, Deserialize, ToSchema, IntoParams)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct PostUploadParams {
+pub(crate) struct PutUploadParams {
     /// Enable gzip compression. Defaults to true.
     pub compression: Option<bool>,
     /// Image compression mode: "none", "lossless", "lossy", "auto". Defaults to "lossy".
@@ -21,7 +21,7 @@ pub(crate) struct PostUploadParams {
     pub image_width: Option<u32>,
 }
 
-impl PostUploadParams {
+impl PutUploadParams {
     pub fn into_storage_parameters(self) -> CompressionParameters {
         let mut params = CompressionParameters::compressed_lossy();
 
