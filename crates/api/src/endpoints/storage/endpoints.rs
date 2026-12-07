@@ -30,11 +30,12 @@ crate::endpoints::macros::declare_tag!(
     ),
     responses(
         (status = OK, body = PutUploadResponse, description = "File has been successfully uploaded."),
+        (status = UNAUTHORIZED, body = ApiErrorResponse, description = "The credential sent is invalid."),
         (status = INTERNAL_SERVER_ERROR,body = ApiErrorResponse, description = "Storage error."),
     ),
 )]
 pub(crate) async fn upload(
-    // _user: Option<UserToken>,
+    _user: Option<UserToken>,
     State(storage): State<Arc<RwLock<dyn Storage>>>,
     Path(file): Path<String>,
     Query(params): Query<PostUploadParams>,
@@ -62,11 +63,12 @@ pub(crate) async fn upload(
     ),
     responses(
         (status = OK, description = "File successfully downloaded.", content_type = "application/octet-stream"),
+        (status = UNAUTHORIZED, body = ApiErrorResponse, description = "The credential sent is invalid."),
         (status = INTERNAL_SERVER_ERROR,body = ApiErrorResponse, description = "Storage error."),
     ),
 )]
 pub(crate) async fn download(
-    // _user: Option<UserToken>,
+    _user: Option<UserToken>,
     State(storage): State<Arc<RwLock<dyn Storage>>>,
     Path(file): Path<String>,
 ) -> Result<impl IntoResponse, ApiError> {
@@ -97,6 +99,7 @@ pub(crate) async fn download(
     ),
     responses(
         (status = OK, description = "File successfully deleted."),
+        (status = UNAUTHORIZED, body = ApiErrorResponse, description = "The credential sent is invalid."),
         (status = INTERNAL_SERVER_ERROR, body = ApiErrorResponse, description = "Storage error."),
     ),
 )]

@@ -388,6 +388,10 @@ export type DeleteStoredFileData = {
 
 export type DeleteStoredFileErrors = {
     /**
+     * The credential sent is invalid.
+     */
+    401: ApiErrorResponse
+    /**
      * Storage error.
      */
     500: ApiErrorResponse
@@ -416,6 +420,10 @@ export type DownloadData = {
 }
 
 export type DownloadErrors = {
+    /**
+     * The credential sent is invalid.
+     */
+    401: ApiErrorResponse
     /**
      * Storage error.
      */
@@ -470,6 +478,10 @@ export type UploadData = {
 }
 
 export type UploadErrors = {
+    /**
+     * The credential sent is invalid.
+     */
+    401: ApiErrorResponse
     /**
      * Storage error.
      */
