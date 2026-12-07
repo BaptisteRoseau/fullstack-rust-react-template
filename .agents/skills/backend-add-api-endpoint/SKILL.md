@@ -7,7 +7,7 @@ description: Use when adding, changing or removing an HTTP endpoint in the Rust 
 
 The `api` crate handles HTTP only: extract input, call `app_core`, serialise the result. **Business
 logic goes in [app_core](../../../crates/app_core), never in a handler.** If you are writing domain
-rules inside a handler, move them first.
+rules inside a handler, move them first: Skill(backend-add-core-function).
 
 Conventions for these files are described in
 [endpoints/README.md](../../../crates/api/src/endpoints/README.md).

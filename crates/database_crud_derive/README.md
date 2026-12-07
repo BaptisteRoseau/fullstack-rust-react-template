@@ -21,6 +21,10 @@ For a struct with an `id` field (required) plus any number of other fields:
   alone" from "set to null"), plus `set_<field>` builder methods and a `patch` method on
   the original struct.
 
+`build_patch`, `patch` and the patch's `execute` are `pub(crate)`: only `database` builds and
+runs an update query. Other crates fill the public fields of `<Struct>Patch` and hand it to the
+`Database` trait, which goes through its backend and so through `app_core`'s access checks.
+
 `id`, `created_at` and `updated_at` are treated as automatic: never part of the generated
 `create` parameters or the patch struct.
 

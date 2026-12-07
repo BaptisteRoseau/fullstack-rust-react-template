@@ -151,7 +151,10 @@ fn test_build_patch_method() {
     );
     let (_, model_methods) = generate(&model);
     let s = model_methods.to_string();
-    assert!(s.contains("pub fn build_patch"));
+    assert!(
+        s.contains("pub (crate) fn build_patch"),
+        "build_patch must stay inside the database crate, got {s}"
+    );
     assert!(s.contains("UserPatch"));
     assert!(s.contains("name : None"));
 }
@@ -168,7 +171,10 @@ fn test_patch_method() {
     );
     let (_, model_methods) = generate(&model);
     let s = model_methods.to_string();
-    assert!(s.contains("pub fn patch (& self)"));
+    assert!(
+        s.contains("pub (crate) fn patch (& self)"),
+        "patch must stay inside the database crate, got {s}"
+    );
     assert!(s.contains("id : self . id"));
 }
 

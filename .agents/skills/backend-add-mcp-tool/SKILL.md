@@ -8,7 +8,7 @@ description: Use when adding, changing or removing an MCP tool exposed to assist
 The `mcp` crate handles the Model Context Protocol only: take the arguments, call
 `app_core`, serialise the result. **Business logic goes in
 [app_core](../../../crates/app_core), never in a tool.** If you are writing domain rules
-inside a tool, move them first.
+inside a tool, move them first: Skill(backend-add-core-function).
 
 Conventions for these files are described in
 [tools/README.md](../../../crates/mcp/src/tools/README.md). Read

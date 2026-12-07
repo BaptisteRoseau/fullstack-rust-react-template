@@ -134,7 +134,7 @@ pub fn generate(model: &ModelInfo) -> (TokenStream, TokenStream) {
         impl #patch_ident {
             #(#setters)*
 
-            pub async fn execute(self, db: &impl crate::crud::CrudExecutor) -> Result<#struct_ident, crate::crud::CrudError> {
+            pub(crate) async fn execute(self, db: &impl crate::crud::CrudExecutor) -> Result<#struct_ident, crate::crud::CrudError> {
                 let mut set_clauses: Vec<String> = Vec::new();
                 let mut args: Vec<crate::crud::CrudValue> = Vec::new();
                 let mut idx: u32 = 1;
@@ -163,14 +163,14 @@ pub fn generate(model: &ModelInfo) -> (TokenStream, TokenStream) {
 
     // Methods that go on the model struct's impl block
     let patch_methods_on_model = quote! {
-        pub fn build_patch(id: #id_ty) -> #patch_ident {
+        pub(crate) fn build_patch(id: #id_ty) -> #patch_ident {
             #patch_ident {
                 id,
                 #(#none_inits),*
             }
         }
 
-        pub fn patch(&self) -> #patch_ident {
+        pub(crate) fn patch(&self) -> #patch_ident {
             #patch_ident {
                 id: self.id,
                 #(#none_inits),*

@@ -1,4 +1,4 @@
-use database::{Database, error::DatabaseError, models::User};
+use database::{Database, error::DatabaseError, models::UserPatch};
 use test_trait::{test_trait, test_trait_suite};
 use uuid::Uuid;
 
@@ -90,11 +90,11 @@ pub mod suite {
         let id = create_test_user(db).await;
 
         let updated = db
-            .update_user(
-                User::build_patch(id)
-                    .set_first_name("Ada")
-                    .set_last_name("Lovelace"),
-            )
+            .update_user(UserPatch {
+                first_name: Some("Ada".into()),
+                last_name: Some("Lovelace".into()),
+                ..empty_patch(id)
+            })
             .await
             .expect("update_user failed");
 
@@ -122,7 +122,10 @@ pub mod suite {
         let id = Uuid::new_v4();
 
         let result = db
-            .update_user(User::build_patch(id).set_first_name("Ada"))
+            .update_user(UserPatch {
+                first_name: Some("Ada".into()),
+                ..empty_patch(id)
+            })
             .await;
 
         match result {
@@ -230,4 +233,16 @@ async fn create_owned_api_key(db: &mut impl Database, owner: Uuid, name: &str) -
     .await
     .expect("failed to create an api key")
     .id
+}
+
+/// A patch for `id` that changes nothing; the tests set the fields they need on top of it.
+fn empty_patch(id: Uuid) -> UserPatch {
+    UserPatch {
+        id,
+        username: None,
+        first_name: None,
+        last_name: None,
+        email: None,
+        permissions: None,
+    }
 }

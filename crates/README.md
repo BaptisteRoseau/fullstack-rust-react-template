@@ -118,6 +118,7 @@ Avoid mocking.
 ## Skills
 
 - [backend-add-api-endpoint](../.claude/skills/backend-add-api-endpoint/SKILL.md)
+- [backend-add-core-function](../.claude/skills/backend-add-core-function/SKILL.md)
 - [backend-add-mcp-tool](../.claude/skills/backend-add-mcp-tool/SKILL.md)
 - [backend-config-entry](../.claude/skills/backend-config-entry/SKILL.md)
 - [backend-feature-gating](../.claude/skills/backend-feature-gating/SKILL.md)

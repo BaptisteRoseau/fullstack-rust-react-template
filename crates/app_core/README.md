@@ -71,5 +71,6 @@ app_core/
 
 ## Skills
 
+- [backend-add-core-function](../../.claude/skills/backend-add-core-function/SKILL.md)
 - [backend-add-api-endpoint](../../.claude/skills/backend-add-api-endpoint/SKILL.md)
 - [backend-add-mcp-tool](../../.claude/skills/backend-add-mcp-tool/SKILL.md)
