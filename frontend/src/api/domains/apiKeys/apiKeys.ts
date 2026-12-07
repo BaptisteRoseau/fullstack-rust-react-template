@@ -8,18 +8,18 @@ import {
 
 import {
     fromCreateApiKeyResponse,
-    fromGetApiKeyResponse,
+    fromApiKeyMetadata,
     toCreateApiKeyRequest,
 } from './converters'
 import type { ApiKey, CreatedApiKey, NewApiKey } from './types'
 
 export async function fetchApiKeys(): Promise<ApiKey[]> {
     const response = await apiCall(() => listApiKeys())
-    return response.map(fromGetApiKeyResponse)
+    return response.map(fromApiKeyMetadata)
 }
 
 export async function fetchApiKey(apiKeyId: string): Promise<ApiKey> {
-    return fromGetApiKeyResponse(
+    return fromApiKeyMetadata(
         await apiCall(() => getApiKey({ path: { id: apiKeyId } })),
     )
 }

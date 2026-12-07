@@ -43,8 +43,10 @@ Do not "fix" these by undoing them.
 - **The generated fetch client catches everything it throws.** A network failure does not reject;
   it returns a result whose `response` is `undefined`. `apiCall` in `src/api/client.ts` keys on
   that to raise a `NETWORK` error.
-- **Schema names and operation-response names collide.** `GetApiKeyResponse` is the schema;
-  `GetApiKeyResponse2` is the operation's response union. Converters want the unsuffixed one.
+- **Schema names and operation-response names are different types.** `ApiKeyMetadata` is the
+  schema; `GetApiKeyResponse` is the operation's response union, generated for every operation.
+  A schema named like an operation response gets a `2` suffix on the operation type. Converters
+  take the schema type.
 
 ## What the pieces are
 

@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { isApiError } from '@/api/errors'
 import {
     buildCreateApiKeyResponse,
-    buildGetApiKeyResponse,
+    buildApiKeyMetadata,
 } from '@/test-utils/fixtures/apiKeys'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
@@ -19,7 +19,7 @@ it('lists the caller keys as domain objects', async () => {
     server.use(
         http.get(endpoint(API_PATHS.apiKeys), () =>
             HttpResponse.json([
-                buildGetApiKeyResponse({
+                buildApiKeyMetadata({
                     name: 'CI deploy key',
                     createdAt: '2026-01-15T09:30:00Z',
                 }),
@@ -39,9 +39,7 @@ it('lists the caller keys as domain objects', async () => {
 it('fetches one key by id', async () => {
     server.use(
         http.get(endpoint(`${API_PATHS.apiKeys}/:id`), ({ params }) =>
-            HttpResponse.json(
-                buildGetApiKeyResponse({ id: String(params.id) }),
-            ),
+            HttpResponse.json(buildApiKeyMetadata({ id: String(params.id) })),
         ),
     )
 

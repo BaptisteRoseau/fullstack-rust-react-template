@@ -7,7 +7,7 @@ import {
 } from '@ngneat/falso'
 
 import type { CurrentUser } from '@/api/domains/currentUser'
-import type { GetMeResponse } from '@/api/generated'
+import type { UserProfile } from '@/api/generated'
 
 export function buildCurrentUser(
     overrides: Partial<CurrentUser> = {},
@@ -29,9 +29,9 @@ export function buildCurrentUser(
  * The wire shape, which is not the domain shape: `createdAt` and `updatedAt`
  * are Unix timestamps in milliseconds here and `Date`s in {@link buildCurrentUser}.
  */
-export function buildGetMeResponse(
-    overrides: Partial<GetMeResponse> = {},
-): GetMeResponse {
+export function buildUserProfile(
+    overrides: Partial<UserProfile> = {},
+): UserProfile {
     return {
         id: randUuid(),
         username: randUserName(),

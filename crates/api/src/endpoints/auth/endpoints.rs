@@ -16,8 +16,9 @@ use axum_extra::extract::cookie::CookieJar;
 use config::Config;
 
 use super::cookies::{REFRESH_COOKIE, clear_token_cookies, set_token_cookies};
-use super::models::{GetCallbackParams, GetLoginParams, GetMeResponse, PatchMeRequest};
+use super::models::{GetCallbackParams, GetLoginParams, PatchMeRequest};
 use super::redirects::frontend_target;
+use crate::endpoints::models::UserProfile;
 use crate::{
     app_state::AppState,
     error::{ApiError, ApiErrorResponse},
@@ -158,7 +159,7 @@ pub(crate) async fn logout(
     path = "/auth/me",
     tag = TAG,
     responses(
-        (status = OK, body = GetMeResponse, description = "The authenticated user's profile."),
+        (status = OK, body = UserProfile, description = "The authenticated user's profile."),
         (status = NOT_FOUND, body = ApiErrorResponse, description = "The caller has no local profile yet."),
         (status = UNAUTHORIZED, body = ApiErrorResponse, description = "Not authenticated."),
     ),
@@ -166,13 +167,13 @@ pub(crate) async fn logout(
 pub(crate) async fn me(
     user: UserToken,
     State(database): State<Arc<dyn database::Database>>,
-) -> Result<Json<GetMeResponse>, ApiError> {
+) -> Result<Json<UserProfile>, ApiError> {
     let caller = user.caller();
     let profile = app_core::user::read_profile(&database, caller, caller.id)
         .await?
         .ok_or_else(|| ApiError::NotFound(caller.id.to_string()))?;
 
-    Ok(Json(GetMeResponse::from(profile)))
+    Ok(Json(UserProfile::from(profile)))
 }
 
 /// Change the display name of the current user. The identity provider keeps
@@ -184,7 +185,7 @@ pub(crate) async fn me(
     tag = TAG,
     request_body = PatchMeRequest,
     responses(
-        (status = OK, body = GetMeResponse, description = "The updated profile."),
+        (status = OK, body = UserProfile, description = "The updated profile."),
         (status = NOT_FOUND, body = ApiErrorResponse, description = "The caller has no local profile yet."),
         (status = UNAUTHORIZED, body = ApiErrorResponse, description = "Not authenticated."),
     ),
@@ -193,7 +194,7 @@ pub(crate) async fn update_me(
     user: UserToken,
     State(database): State<Arc<dyn database::Database>>,
     Json(body): Json<PatchMeRequest>,
-) -> Result<Json<GetMeResponse>, ApiError> {
+) -> Result<Json<UserProfile>, ApiError> {
     let caller = user.caller();
     let profile = app_core::user::update_profile(
         &database,
@@ -204,7 +205,7 @@ pub(crate) async fn update_me(
     )
     .await?;
 
-    Ok(Json(GetMeResponse::from(profile)))
+    Ok(Json(UserProfile::from(profile)))
 }
 
 /* =======================================================================================

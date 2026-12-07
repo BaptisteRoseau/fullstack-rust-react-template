@@ -33,7 +33,8 @@ requests and stores the caller in the request extensions for the tools to read. 
 api/
 ├── src/
 │   ├── app_state.rs   # AppState and its FromRef impls
-│   ├── endpoints/     # route handlers, one directory per resource — see endpoints/README.md
+│   ├── endpoints/     # route handlers, one directory per resource, and the shared API
+│   │                  # models in endpoints/models/ — see endpoints/README.md
 │   ├── extractors/    # custom Axum extractors — see extractors/README.md
 │   ├── middlewares/   # tower layers not specific to one route (e.g. rate limiting)
 │   ├── models.rs      # request-scoped types shared across endpoints (e.g. UserToken)

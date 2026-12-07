@@ -108,7 +108,7 @@ upgrade and can be tested on its own.
 
 ```ts
 export async function fetchApiKey(apiKeyId: string): Promise<ApiKey> {
-    return fromGetApiKeyResponse(
+    return fromApiKeyMetadata(
         await apiCall(() => getApiKey({ path: { id: apiKeyId } })),
     )
 }
@@ -176,7 +176,7 @@ export type NewApiKey = Pick<ApiKey, 'name' | 'permissions'>
 
 ```ts
 // src/api/domains/apiKeys/converters.ts — the only file here importing @/api/generated
-export function fromGetApiKeyResponse(response: GetApiKeyResponse): ApiKey {
+export function fromApiKeyMetadata(response: ApiKeyMetadata): ApiKey {
     return {
         id: response.id,
         name: response.name,
@@ -190,7 +190,7 @@ Three shaping decisions live there, none of them generatable:
 
 - the wire's `string[]` narrows to the union the checkbox group needs, **filtering** unknown values
   rather than rejecting them — a permission the backend adds tomorrow must not blank the table;
-- `createdAt` becomes a `Date`. This resource sends RFC 3339 while `GetMeResponse` sends an epoch in
+- `createdAt` becomes a `Date`. This resource sends RFC 3339 while `UserProfile` sends an epoch in
   milliseconds; the interface must not care;
 - the wire's `key` becomes `secret`, because `key` next to SWR cache keys is a landmine.
 
@@ -285,5 +285,5 @@ string on the wire and a `Date` in the domain — so type them with the generate
 compiler hold the line:
 
 ```ts
-return HttpResponse.json<GetApiKeyResponse>(toGetApiKeyResponse(apiKey))
+return HttpResponse.json<ApiKeyMetadata>(toApiKeyMetadata(apiKey))
 ```

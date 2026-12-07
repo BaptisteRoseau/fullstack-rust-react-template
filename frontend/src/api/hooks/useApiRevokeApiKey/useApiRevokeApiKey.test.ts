@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { useApiApiKeys } from '@/api/hooks/useApiApiKeys'
-import { buildGetApiKeyResponse } from '@/test-utils/fixtures/apiKeys'
+import { buildApiKeyMetadata } from '@/test-utils/fixtures/apiKeys'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
 import { SwrWrapper } from '@/test-utils/wrappers'
@@ -15,7 +15,7 @@ it('deletes the key and refreshes the list itself', async () => {
     server.use(
         http.get(endpoint(API_PATHS.apiKeys), () =>
             HttpResponse.json(
-                revoked ? [] : [buildGetApiKeyResponse({ id: 'key-42' })],
+                revoked ? [] : [buildApiKeyMetadata({ id: 'key-42' })],
             ),
         ),
         http.delete(endpoint(`${API_PATHS.apiKeys}/:id`), ({ params }) => {

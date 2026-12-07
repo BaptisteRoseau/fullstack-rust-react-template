@@ -13,7 +13,7 @@ src/test-utils/
 │   ├── db.ts               # @msw/data in-memory collections
 │   ├── utils.ts            # endpoint(), API_PATHS, networkDelay(), isAuthenticated()
 │   └── handlers/           # one file per domain + index barrel
-└── fixtures/                # domain builders (buildApiKey) + wire builders (buildGetApiKeyResponse)
+└── fixtures/                # domain builders (buildApiKey) + wire builders (buildApiKeyMetadata)
 mock-server.ts               # Express + @mswjs/http-middleware, used by e2e
 ```
 
@@ -30,7 +30,7 @@ the domain's handler array. See
 for the four HTTP-verb shapes: a `GET` list, a `POST` create, a `GET` by id and a `DELETE`.
 
 **Handlers emit the wire shape, not the domain shape.** Type every response with the generated type
-(`HttpResponse.json<GetApiKeyResponse>(…)`) and let the compiler hold the line. `src/test-utils/**`
+(`HttpResponse.json<ApiKeyMetadata>(…)`) and let the compiler hold the line. `src/test-utils/**`
 is the one place outside `src/api/` allowed to import `@/api/generated`, for exactly this reason.
 
 Then register the file in `handlers/index.ts` — the generator does not touch the barrel.
@@ -63,7 +63,7 @@ order-independent.
 A domain builds two kinds, and mixing them is the bug this layout exists to catch:
 
 - **domain builders** (`buildApiKey`) for tests that assert on what a component renders;
-- **wire builders** (`buildGetApiKeyResponse`), typed with the generated response type, for
+- **wire builders** (`buildApiKeyMetadata`), typed with the generated response type, for
   anything handed to `HttpResponse.json`.
 
 See [src/test-utils/fixtures/apiKeys.ts](../../../frontend/src/test-utils/fixtures/apiKeys.ts) —

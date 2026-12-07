@@ -4,7 +4,7 @@ import { nanoid } from 'nanoid'
 import type {
     CreateApiKeyRequest,
     CreateApiKeyResponse,
-    GetApiKeyResponse,
+    ApiKeyMetadata,
 } from '@/api/generated'
 
 import type { ApiKeyRecord } from '../db'
@@ -18,7 +18,7 @@ const UNAUTHORIZED = { id: 'UNAUTHORIZED', error: 'Not authenticated' }
  * which the record carries but the response does not, cannot leak. `createdAt`
  * is an RFC 3339 string here, not the domain's `Date`.
  */
-function toGetApiKeyResponse(apiKey: ApiKeyRecord): GetApiKeyResponse {
+function toApiKeyMetadata(apiKey: ApiKeyRecord): ApiKeyMetadata {
     return {
         id: apiKey.id,
         name: apiKey.name,
@@ -33,10 +33,10 @@ export const apiKeyHandlers = [
         if (!isAuthenticated(request)) {
             return HttpResponse.json(UNAUTHORIZED, { status: 401 })
         }
-        return HttpResponse.json<GetApiKeyResponse[]>(
+        return HttpResponse.json<ApiKeyMetadata[]>(
             db.apiKey
                 .findMany((query) => query.where({ userId: CURRENT_USER_ID }))
-                .map(toGetApiKeyResponse),
+                .map(toApiKeyMetadata),
         )
     }),
 
@@ -54,7 +54,7 @@ export const apiKeyHandlers = [
         })
         await persistDb('apiKey')
         return HttpResponse.json<CreateApiKeyResponse>(
-            { ...toGetApiKeyResponse(apiKey), key: `sk_${nanoid(32)}` },
+            { ...toApiKeyMetadata(apiKey), key: `sk_${nanoid(32)}` },
             { status: 201 },
         )
     }),
@@ -75,9 +75,7 @@ export const apiKeyHandlers = [
                     { status: 404 },
                 )
             }
-            return HttpResponse.json<GetApiKeyResponse>(
-                toGetApiKeyResponse(apiKey),
-            )
+            return HttpResponse.json<ApiKeyMetadata>(toApiKeyMetadata(apiKey))
         },
     ),
 

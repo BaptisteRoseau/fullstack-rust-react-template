@@ -2,7 +2,7 @@ import { apiCall } from '@/api/client'
 import { isApiError } from '@/api/errors'
 import { me, updateMe } from '@/api/generated'
 
-import { fromGetMeResponse, toPatchMeRequest } from './converters'
+import { fromUserProfile, toPatchMeRequest } from './converters'
 import type { CurrentUser, ProfileUpdate } from './types'
 
 /**
@@ -13,7 +13,7 @@ import type { CurrentUser, ProfileUpdate } from './types'
  */
 export async function fetchCurrentUser(): Promise<CurrentUser | null> {
     try {
-        return fromGetMeResponse(await apiCall(() => me()))
+        return fromUserProfile(await apiCall(() => me()))
     } catch (error) {
         if (isApiError(error) && error.status === 401) {
             return null
@@ -25,7 +25,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
 export async function updateCurrentUser(
     profile: ProfileUpdate,
 ): Promise<CurrentUser> {
-    return fromGetMeResponse(
+    return fromUserProfile(
         await apiCall(() => updateMe({ body: toPatchMeRequest(profile) })),
     )
 }

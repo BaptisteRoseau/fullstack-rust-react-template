@@ -277,8 +277,8 @@ src/test-utils/
 │   ├── db.ts               # in-memory database
 │   └── browser.ts
 └── fixtures/
-    ├── auth.ts             # buildCurrentUser() domain + buildGetMeResponse() wire
-    └── apiKeys.ts          # buildApiKey() domain + buildGetApiKeyResponse() wire
+    ├── auth.ts             # buildCurrentUser() domain + buildUserProfile() wire
+    └── apiKeys.ts          # buildApiKey() domain + buildApiKeyMetadata() wire
 ```
 
 ```tsx

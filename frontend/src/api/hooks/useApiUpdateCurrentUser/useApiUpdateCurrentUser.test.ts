@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { useApiCurrentUser } from '@/api/hooks/useApiCurrentUser'
-import { buildGetMeResponse } from '@/test-utils/fixtures/auth'
+import { buildUserProfile } from '@/test-utils/fixtures/auth'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
 import { SwrWrapper } from '@/test-utils/wrappers'
@@ -14,12 +14,12 @@ it('refreshes the cached profile without the call site asking', async () => {
 
     server.use(
         http.get(endpoint(API_PATHS.me), () =>
-            HttpResponse.json(buildGetMeResponse({ firstName })),
+            HttpResponse.json(buildUserProfile({ firstName })),
         ),
         http.patch(endpoint(API_PATHS.me), async ({ request }) => {
             const body = (await request.json()) as { firstName: string }
             firstName = body.firstName
-            return HttpResponse.json(buildGetMeResponse({ firstName }))
+            return HttpResponse.json(buildUserProfile({ firstName }))
         }),
     )
 

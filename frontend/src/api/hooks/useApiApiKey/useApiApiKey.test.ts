@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
-import { buildGetApiKeyResponse } from '@/test-utils/fixtures/apiKeys'
+import { buildApiKeyMetadata } from '@/test-utils/fixtures/apiKeys'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
 import { SwrWrapper } from '@/test-utils/wrappers'
@@ -11,9 +11,7 @@ import { useApiApiKey } from './useApiApiKey'
 it('requests the key named by its cache key', async () => {
     server.use(
         http.get(endpoint(`${API_PATHS.apiKeys}/:id`), ({ params }) =>
-            HttpResponse.json(
-                buildGetApiKeyResponse({ id: String(params.id) }),
-            ),
+            HttpResponse.json(buildApiKeyMetadata({ id: String(params.id) })),
         ),
     )
 
@@ -34,7 +32,7 @@ it('skips the request entirely without an id', async () => {
     server.use(
         http.get(endpoint(`${API_PATHS.apiKeys}/:id`), () => {
             requests += 1
-            return HttpResponse.json(buildGetApiKeyResponse())
+            return HttpResponse.json(buildApiKeyMetadata())
         }),
     )
 

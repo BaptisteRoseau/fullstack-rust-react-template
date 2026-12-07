@@ -8,7 +8,8 @@ use axum::{
 };
 use uuid::Uuid;
 
-use super::models::{CreateApiKeyRequest, CreateApiKeyResponse, GetApiKeyResponse};
+use super::models::{CreateApiKeyRequest, CreateApiKeyResponse};
+use crate::endpoints::models::ApiKeyMetadata;
 use crate::{
     error::{ApiError, ApiErrorResponse},
     models::UserToken,
@@ -56,18 +57,18 @@ pub(crate) async fn create_api_key(
     path = "/api-key",
     tag = TAG,
     responses(
-        (status = OK, body = Vec<GetApiKeyResponse>, description = "The caller's API keys."),
+        (status = OK, body = Vec<ApiKeyMetadata>, description = "The caller's API keys."),
         (status = UNAUTHORIZED, body = ApiErrorResponse, description = "Not authenticated."),
     ),
 )]
 pub(crate) async fn list_api_keys(
     user: UserToken,
     State(db): State<Arc<dyn database::Database>>,
-) -> Result<Json<Vec<GetApiKeyResponse>>, ApiError> {
+) -> Result<Json<Vec<ApiKeyMetadata>>, ApiError> {
     let api_keys = app_core::api_key::list_api_keys(&db, user.caller()).await?;
 
     Ok(Json(
-        api_keys.into_iter().map(GetApiKeyResponse::from).collect(),
+        api_keys.into_iter().map(ApiKeyMetadata::from).collect(),
     ))
 }
 
@@ -78,7 +79,7 @@ pub(crate) async fn list_api_keys(
     tag = TAG,
     params(("id" = Uuid, Path, description = "API key ID")),
     responses(
-        (status = OK, body = GetApiKeyResponse, description = "API key metadata."),
+        (status = OK, body = ApiKeyMetadata, description = "API key metadata."),
         (status = NOT_FOUND, body = ApiErrorResponse, description = "Not found or not owned by caller."),
         (status = UNAUTHORIZED, body = ApiErrorResponse, description = "Not authenticated."),
     ),
@@ -87,10 +88,10 @@ pub(crate) async fn get_api_key(
     user: UserToken,
     State(db): State<Arc<dyn database::Database>>,
     Path(id): Path<Uuid>,
-) -> Result<Json<GetApiKeyResponse>, ApiError> {
+) -> Result<Json<ApiKeyMetadata>, ApiError> {
     let api_key = app_core::api_key::get_api_key(&db, user.caller(), id).await?;
 
-    Ok(Json(GetApiKeyResponse::from(api_key)))
+    Ok(Json(ApiKeyMetadata::from(api_key)))
 }
 
 /// Delete an API key. Returns 404 if not owned by the caller.

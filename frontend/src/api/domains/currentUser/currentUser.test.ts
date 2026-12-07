@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
 import { isApiError } from '@/api/errors'
-import { buildGetMeResponse } from '@/test-utils/fixtures/auth'
+import { buildUserProfile } from '@/test-utils/fixtures/auth'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
 
@@ -10,7 +10,7 @@ import { fetchCurrentUser, updateCurrentUser } from './currentUser'
 it('returns the signed-in user as a domain object', async () => {
     server.use(
         http.get(endpoint(API_PATHS.me), () =>
-            HttpResponse.json(buildGetMeResponse({ email: 'ada@example.com' })),
+            HttpResponse.json(buildUserProfile({ email: 'ada@example.com' })),
         ),
     )
 
@@ -70,9 +70,7 @@ it('sends only the owned fields when updating the profile', async () => {
     server.use(
         http.patch(endpoint(API_PATHS.me), async ({ request }) => {
             body = await request.json()
-            return HttpResponse.json(
-                buildGetMeResponse({ firstName: 'Augusta' }),
-            )
+            return HttpResponse.json(buildUserProfile({ firstName: 'Augusta' }))
         }),
     )
 

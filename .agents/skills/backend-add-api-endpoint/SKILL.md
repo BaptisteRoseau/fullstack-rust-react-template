@@ -26,7 +26,21 @@ cp .claude/skills/backend-add-api-endpoint/assets/{mod.rs,models.rs,endpoints.rs
 
 ## 2. Fill in `models.rs`
 
-One struct per request body, response body or parameter set, named
+First check [endpoints/models/](../../../crates/api/src/endpoints/models) for a shared model of the
+same `app_core` model, and apply the three rules of
+[endpoints/README.md](../../../crates/api/src/endpoints/README.md#shared-models):
+
+- The body is exactly a shared model: use it, write no struct. `get_api_key` returns
+  `ApiKeyMetadata`.
+- The body is a shared model plus other data: write the struct and embed the model with
+  `#[serde(flatten)]`, as `CreateApiKeyResponse` does. Never copy its fields by hand.
+- The body is a subset of a model: write a small struct with only those fields, as
+  `PatchMeRequest` does. Never take the whole shared model.
+
+A second view of the same `app_core` model (public vs. private) is a second shared model named
+after what it exposes, never one model with optional fields.
+
+Otherwise, write one struct per request body, response body or parameter set, named
 `<Method><Resource><"Request"|"Response"|"Params">`.
 
 The derives and the `camelCase` rule are in the template. Every doc comment is published in the
@@ -212,3 +226,4 @@ See Skill(commit-messages).
 - [ ] The handler passes `user.caller()` to `app_core` and checks no access itself.
 - [ ] Every response status the handler can return is documented in `utoipa::path`.
 - [ ] The endpoint appears in Swagger UI at the configured path.
+- [ ] No struct re-declares the fields of a shared model in `endpoints/models/`.

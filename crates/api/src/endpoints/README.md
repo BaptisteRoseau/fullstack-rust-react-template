@@ -18,7 +18,38 @@ logic never lives here.
 Nested paths join their segments with `__`. CRUD endpoints for `/user/resources` live in
 `user__resources/`.
 
+The API models shared by several endpoints live in [models/](./models), one file per struct,
+with a `mod.rs` holding only `mod` and `pub(crate) use` lines:
+
+```txt
+models/
+├── api_key_metadata.rs  # ApiKeyMetadata: an API key without its secret
+└── user_profile.rs      # UserProfile: a user's complete, private profile
+```
+
 ## Models
+
+### Shared models
+
+A shared model is the API view of one `app_core` model, named after what it exposes:
+`ApiKeyMetadata`, `UserProfile`. It converts `From<app_core::models::X>` in its own file. Three
+rules decide when an endpoint uses one:
+
+1. An endpoint that takes or returns exactly a shared model uses it directly, with no
+   `<Method><Resource>…` wrapper: `GET /api-key/{id}` returns `ApiKeyMetadata`.
+2. An endpoint that sends a shared model together with other data keeps its own struct, and that
+   struct embeds the model with `#[serde(flatten)]` instead of copying its fields:
+   `CreateApiKeyResponse` is `ApiKeyMetadata` plus `key`.
+3. An endpoint that needs only some of the fields keeps a small struct of its own, such as
+   `PatchMeRequest` (first and last name only). Never use a whole shared model for a subset.
+
+When two views of the same `app_core` model are needed, for example a public user and the
+private profile only its owner reads, write two shared models named after what each exposes. Do
+not write one model with optional fields.
+
+Each shared model is one schema in the OpenAPI document, so fewer models make a clearer API.
+
+### Endpoint models
 
 Named `<Method><Resource><"Request" | "Response" | "Params">`. For `GET /user/{uuid}` the response
 type is `GetUserResponse`; a path-only endpoint needs no params type.

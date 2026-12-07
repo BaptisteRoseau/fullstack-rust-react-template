@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 
-import type { GetMeResponse, PatchMeRequest } from '@/api/generated'
+import type { UserProfile, PatchMeRequest } from '@/api/generated'
 import { env } from '@/config/env'
 
 import { CURRENT_USER_ID, db, persistDb } from '../db'
@@ -66,7 +66,7 @@ export const authHandlers = [
         if (!isAuthenticated(request) || !user) {
             return HttpResponse.json(UNAUTHORIZED, { status: 401 })
         }
-        return HttpResponse.json<GetMeResponse>(user)
+        return HttpResponse.json<UserProfile>(user)
     }),
 
     http.patch(endpoint(API_PATHS.me), async ({ request }) => {
@@ -87,6 +87,6 @@ export const authHandlers = [
             return HttpResponse.json(UNAUTHORIZED, { status: 401 })
         }
         await persistDb('user')
-        return HttpResponse.json<GetMeResponse>(user)
+        return HttpResponse.json<UserProfile>(user)
     }),
 ]

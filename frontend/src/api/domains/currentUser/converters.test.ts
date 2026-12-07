@@ -1,4 +1,4 @@
-import { fromGetMeResponse, toPatchMeRequest } from './converters'
+import { fromUserProfile, toPatchMeRequest } from './converters'
 
 const wireCurrentUser = {
     id: 'user-1',
@@ -12,7 +12,7 @@ const wireCurrentUser = {
 }
 
 it('reads createdAt as milliseconds, not seconds', () => {
-    const user = fromGetMeResponse(wireCurrentUser)
+    const user = fromUserProfile(wireCurrentUser)
 
     expect(
         user.createdAt.toISOString(),
@@ -25,7 +25,7 @@ it('reads createdAt as milliseconds, not seconds', () => {
 })
 
 it('carries the identity fields across unchanged', () => {
-    const user = fromGetMeResponse(wireCurrentUser)
+    const user = fromUserProfile(wireCurrentUser)
 
     expect(user.email, `expected the email, got ${user.email}`).toBe(
         'ada@example.com',

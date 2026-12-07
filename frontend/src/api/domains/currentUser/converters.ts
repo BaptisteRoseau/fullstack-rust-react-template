@@ -1,9 +1,9 @@
-import type { GetMeResponse, PatchMeRequest } from '@/api/generated'
+import type { UserProfile, PatchMeRequest } from '@/api/generated'
 
 import type { CurrentUser, ProfileUpdate } from './types'
 
 /** `createdAt` and `updatedAt` are Unix timestamps in milliseconds on this endpoint. */
-export function fromGetMeResponse(response: GetMeResponse): CurrentUser {
+export function fromUserProfile(response: UserProfile): CurrentUser {
     return {
         id: response.id,
         username: response.username,

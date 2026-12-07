@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
-import { buildGetMeResponse } from '@/test-utils/fixtures/auth'
+import { buildUserProfile } from '@/test-utils/fixtures/auth'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
 import { SwrWrapper } from '@/test-utils/wrappers'
@@ -11,7 +11,7 @@ import { useApiCurrentUser } from './useApiCurrentUser'
 it('returns the signed-in user', async () => {
     server.use(
         http.get(endpoint(API_PATHS.me), () =>
-            HttpResponse.json(buildGetMeResponse({ email: 'ada@example.com' })),
+            HttpResponse.json(buildUserProfile({ email: 'ada@example.com' })),
         ),
     )
 

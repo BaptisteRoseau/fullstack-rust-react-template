@@ -1,6 +1,6 @@
 import {
     fromCreateApiKeyResponse,
-    fromGetApiKeyResponse,
+    fromApiKeyMetadata,
     toCreateApiKeyRequest,
 } from './converters'
 
@@ -12,7 +12,7 @@ const wireApiKey = {
 }
 
 it('turns the wire timestamp into a Date', () => {
-    const apiKey = fromGetApiKeyResponse(wireApiKey)
+    const apiKey = fromApiKeyMetadata(wireApiKey)
 
     expect(
         apiKey.createdAt instanceof Date,
@@ -25,7 +25,7 @@ it('turns the wire timestamp into a Date', () => {
 })
 
 it('narrows the wire string list to known permissions', () => {
-    const apiKey = fromGetApiKeyResponse(wireApiKey)
+    const apiKey = fromApiKeyMetadata(wireApiKey)
 
     expect(
         apiKey.permissions,
@@ -34,7 +34,7 @@ it('narrows the wire string list to known permissions', () => {
 })
 
 it('drops a permission the frontend does not know rather than failing', () => {
-    const apiKey = fromGetApiKeyResponse({
+    const apiKey = fromApiKeyMetadata({
         ...wireApiKey,
         permissions: ['read', 'teleport'],
     })

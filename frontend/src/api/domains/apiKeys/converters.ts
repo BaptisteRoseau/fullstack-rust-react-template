@@ -1,7 +1,7 @@
 import type {
     CreateApiKeyRequest,
     CreateApiKeyResponse,
-    GetApiKeyResponse,
+    ApiKeyMetadata,
 } from '@/api/generated'
 
 import {
@@ -19,7 +19,7 @@ const isApiKeyPermission = (value: string): value is ApiKeyPermission =>
  * Unknown permissions are dropped rather than rejected: a permission the
  * backend gains tomorrow must not blank out today's table.
  */
-export function fromGetApiKeyResponse(response: GetApiKeyResponse): ApiKey {
+export function fromApiKeyMetadata(response: ApiKeyMetadata): ApiKey {
     return {
         id: response.id,
         name: response.name,
@@ -31,7 +31,7 @@ export function fromGetApiKeyResponse(response: GetApiKeyResponse): ApiKey {
 export function fromCreateApiKeyResponse(
     response: CreateApiKeyResponse,
 ): CreatedApiKey {
-    return { ...fromGetApiKeyResponse(response), secret: response.key }
+    return { ...fromApiKeyMetadata(response), secret: response.key }
 }
 
 export function toCreateApiKeyRequest(apiKey: NewApiKey): CreateApiKeyRequest {

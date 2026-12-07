@@ -56,7 +56,7 @@ This is where the real decisions live:
   a landmine.
 
 See [src/api/domains/apiKeys/converters.ts](../../../frontend/src/api/domains/apiKeys/converters.ts)
-for `fromGetApiKeyResponse`, which applies all four. Test converters with no MSW — see
+for `fromApiKeyMetadata`, which applies all four. Test converters with no MSW — see
 [converters.test.ts](../../../frontend/src/api/domains/apiKeys/converters.test.ts) — and assert the
 unknown-value case.
 

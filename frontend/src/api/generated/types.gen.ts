@@ -24,30 +24,61 @@ export type ApiErrorResponse = {
     id: ApiErrorId
 }
 
+/**
+ * An API key as it can be shown again: everything but the secret, which is only
+ * sent once, when the key is created.
+ */
+export type ApiKeyMetadata = {
+    createdAt: string
+    id: string
+    name: string
+    permissions: Array<string>
+}
+
 export type CreateApiKeyRequest = {
     name: string
     permissions: Array<string>
 }
 
-export type CreateApiKeyResponse = {
-    createdAt: string
-    id: string
+/**
+ * A newly created API key: its metadata, plus the secret, sent this once only.
+ */
+export type CreateApiKeyResponse = ApiKeyMetadata & {
     key: string
-    name: string
-    permissions: Array<string>
-}
-
-export type GetApiKeyResponse = {
-    createdAt: string
-    id: string
-    name: string
-    permissions: Array<string>
 }
 
 /**
- * The authenticated user's complete profile, as stored locally.
+ * Here is the documentation of the response
  */
-export type GetMeResponse = {
+export type GetUserResponse = {
+    name: string
+}
+
+/**
+ * The profile fields a user may change about themselves.
+ */
+export type PatchMeRequest = {
+    /**
+     * The new given name.
+     */
+    firstName: string
+    /**
+     * The new family name.
+     */
+    lastName: string
+}
+
+/**
+ * Response returned after a successful file upload.
+ */
+export type PutUploadResponse = {
+    file: string
+}
+
+/**
+ * A user's complete, private profile, as stored locally. Only its owner reads it.
+ */
+export type UserProfile = {
     /**
      * First login, as a Unix timestamp in milliseconds.
      */
@@ -82,34 +113,6 @@ export type GetMeResponse = {
     username: string
 }
 
-/**
- * Here is the documentation of the response
- */
-export type GetUserResponse = {
-    name: string
-}
-
-/**
- * The profile fields a user may change about themselves.
- */
-export type PatchMeRequest = {
-    /**
-     * The new given name.
-     */
-    firstName: string
-    /**
-     * The new family name.
-     */
-    lastName: string
-}
-
-/**
- * Response returned after a successful file upload.
- */
-export type PutUploadResponse = {
-    file: string
-}
-
 export type ListApiKeysData = {
     body?: never
     path?: never
@@ -130,7 +133,7 @@ export type ListApiKeysResponses = {
     /**
      * The caller's API keys.
      */
-    200: Array<GetApiKeyResponse>
+    200: Array<ApiKeyMetadata>
 }
 
 export type ListApiKeysResponse =
@@ -226,10 +229,10 @@ export type GetApiKeyResponses = {
     /**
      * API key metadata.
      */
-    200: GetApiKeyResponse
+    200: ApiKeyMetadata
 }
 
-export type GetApiKeyResponse2 = GetApiKeyResponses[keyof GetApiKeyResponses]
+export type GetApiKeyResponse = GetApiKeyResponses[keyof GetApiKeyResponses]
 
 export type CallbackData = {
     body?: never
@@ -299,7 +302,7 @@ export type MeResponses = {
     /**
      * The authenticated user's profile.
      */
-    200: GetMeResponse
+    200: UserProfile
 }
 
 export type MeResponse = MeResponses[keyof MeResponses]
@@ -328,7 +331,7 @@ export type UpdateMeResponses = {
     /**
      * The updated profile.
      */
-    200: GetMeResponse
+    200: UserProfile
 }
 
 export type UpdateMeResponse = UpdateMeResponses[keyof UpdateMeResponses]

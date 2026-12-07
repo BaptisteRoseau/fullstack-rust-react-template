@@ -15,11 +15,11 @@ fn user() -> User {
 }
 
 #[test]
-fn test_get_me_response_copies_the_stored_profile() {
+fn test_user_profile_copies_the_stored_profile() {
     let user = user();
     let id = user.id;
 
-    let response = GetMeResponse::from(user);
+    let response = UserProfile::from(user);
 
     assert_eq!(response.id, id, "id {} must be {id}", response.id);
     assert_eq!(

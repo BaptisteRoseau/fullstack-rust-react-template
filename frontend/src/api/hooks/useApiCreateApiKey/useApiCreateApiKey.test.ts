@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { useApiApiKeys } from '@/api/hooks/useApiApiKeys'
 import {
     buildCreateApiKeyResponse,
-    buildGetApiKeyResponse,
+    buildApiKeyMetadata,
 } from '@/test-utils/fixtures/apiKeys'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
@@ -46,7 +46,7 @@ it('refreshes the key list without the call site asking', async () => {
         http.get(endpoint(API_PATHS.apiKeys), () => {
             const name = names[Math.min(listRequests, names.length - 1)]
             listRequests += 1
-            return HttpResponse.json([buildGetApiKeyResponse({ name })])
+            return HttpResponse.json([buildApiKeyMetadata({ name })])
         }),
         http.post(endpoint(API_PATHS.apiKeys), () =>
             HttpResponse.json(buildCreateApiKeyResponse(), { status: 201 }),

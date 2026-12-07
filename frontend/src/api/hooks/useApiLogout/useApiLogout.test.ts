@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { useApiCurrentUser } from '@/api/hooks/useApiCurrentUser'
-import { buildGetMeResponse } from '@/test-utils/fixtures/auth'
+import { buildUserProfile } from '@/test-utils/fixtures/auth'
 import { API_PATHS, endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
 import { SwrWrapper } from '@/test-utils/wrappers'
@@ -15,7 +15,7 @@ it('clears the cached profile instead of refetching it', async () => {
     server.use(
         http.get(endpoint(API_PATHS.me), () => {
             profileRequests += 1
-            return HttpResponse.json(buildGetMeResponse())
+            return HttpResponse.json(buildUserProfile())
         }),
         http.post(endpoint(API_PATHS.logout), () =>
             HttpResponse.text(null, { status: 204 }),

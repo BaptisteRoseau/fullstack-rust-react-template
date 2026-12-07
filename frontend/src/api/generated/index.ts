@@ -22,6 +22,7 @@ export {
 export type {
     ApiErrorId,
     ApiErrorResponse,
+    ApiKeyMetadata,
     CallbackData,
     ClientOptions,
     CreateApiKeyData,
@@ -49,9 +50,7 @@ export type {
     GetApiKeyError,
     GetApiKeyErrors,
     GetApiKeyResponse,
-    GetApiKeyResponse2,
     GetApiKeyResponses,
-    GetMeResponse,
     GetUserData,
     GetUserError,
     GetUserErrors,
@@ -90,4 +89,5 @@ export type {
     UploadErrors,
     UploadResponse,
     UploadResponses,
+    UserProfile,
 } from './types.gen'
