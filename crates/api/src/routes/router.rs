@@ -34,7 +34,6 @@ use config::Config;
 use mcp::{McpState, mcp_routes};
 use std::future::ready;
 use std::sync::Arc;
-use utoipa::openapi::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use utoipa_swagger_ui::SwaggerUi;
 
@@ -72,9 +71,8 @@ pub fn public_routes(config: &Config, state: AppState) -> Router {
     // The whole API (typed endpoints + auth BFF) lives under `/api`, matching the
     // frontend's `VITE_APP_API_URL`. Swagger and MCP keep their own absolute paths at
     // the root: neither is part of the REST contract the frontend SDK is generated from.
-    let routes = Router::new()
-        .nest("/api", api_routes)
-        .merge(swagger(config, openapi(config)));
+    let routes = Router::new().nest("/api", api_routes);
+    let routes = with_swagger(routes, config);
     let routes = with_mcp(routes, config, &state);
 
     with_middlewares(routes, config).with_state(state)
@@ -112,14 +110,21 @@ async fn insert_caller(user: UserToken, mut request: Request, next: Next) -> Res
     next.run(request).await
 }
 
-/// Swagger UI and OpenAPI routes layer.
-fn swagger(config: &Config, openapi: OpenApi) -> SwaggerUi {
-    let swagger_config = config.swagger.as_ref().unwrap().clone();
-    let swagger_ui_path = swagger_config.swagger_ui_path;
-    let openapi_path = swagger_config.openapi_path;
-    let mut openapi = openapi;
+/// Mounts Swagger UI and the OpenAPI document, when they are enabled.
+fn with_swagger<S>(routes: Router<S>, config: &Config) -> Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+{
+    let Some(swagger_config) = config.swagger.as_ref() else {
+        return routes;
+    };
+
+    let mut openapi = openapi(config);
     openapi.info = api_info();
-    SwaggerUi::new(swagger_ui_path).url(openapi_path, openapi)
+    routes.merge(
+        SwaggerUi::new(swagger_config.swagger_ui_path.clone())
+            .url(swagger_config.openapi_path.clone(), openapi),
+    )
 }
 
 /// Metrics routes that are exposed to Prometheus
@@ -129,3 +134,5 @@ pub fn try_metrics_routes(
 ) -> Result<Router, anyhow::Error> {
     Ok(Router::new().route(path, get(move || ready(metric_handle.render()))))
 }
+
+test_utils::tests_file!("_tests/test_router.rs");

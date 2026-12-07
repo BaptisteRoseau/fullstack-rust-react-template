@@ -14,7 +14,7 @@ directly by handlers.
   (`Database`, `Storage`, `Cache`, `Authenticator`) plus `Arc<Config>`, so a handler never
   knows which backend is behind the trait.
 - `routes::public_routes` — builds the full `Router`, mounted at `/api`, with Swagger UI
-  and the production middleware stack applied.
+  (only when `config.swagger` is set) and the production middleware stack applied.
 - `routes::try_metrics_routes` — the separate Prometheus `/metrics` router.
 - `routes::openapi` — builds the `OpenApi` document with no running service required, so
   it can be serialized offline to generate the frontend SDK.
