@@ -37,7 +37,8 @@ An unsupported type is a compile error, not a panic.
 ```txt
 database_crud_derive/
 ├── src/
-│   ├── lib.rs           # the #[proc_macro_derive(Crud)] entry point
+│   ├── lib.rs           # the #[proc_macro_derive(Crud)] entry point, a thin wrapper
+│   ├── derive.rs        # the derive body: assembles the generated methods and patch struct
 │   ├── parse.rs         # DeriveInput -> ModelInfo (struct name, table name, fields)
 │   ├── table_name.rs    # struct name -> plural snake_case table name
 │   ├── type_mapping.rs  # Rust type -> CrudValue variant and parameter type

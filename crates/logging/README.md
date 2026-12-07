@@ -5,7 +5,7 @@ that logs depends on `tracing` directly, only the binary calls into this crate.
 
 ## Public surface
 
-- [`init_logger(debug: bool, json: bool)`](src/lib.rs) — call once, at startup.
+- [`init_logger(debug: bool, json: bool)`](src/logger.rs) — call once, at startup.
     - `json = true` emits newline-delimited JSON (for log aggregators); otherwise a
       compact human-readable format.
     - The level comes from `RUST_LOG` when set, otherwise `DEBUG` if `debug` else `INFO`.
@@ -18,5 +18,6 @@ that logs depends on `tracing` directly, only the binary calls into this crate.
 ```txt
 logging/
 └── src/
-    └── lib.rs   # init_logger, the whole crate
+    ├── lib.rs      # re-exports init_logger
+    └── logger.rs   # init_logger, the whole crate's logic
 ```
