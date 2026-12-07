@@ -16,7 +16,7 @@ into a protocol. See the layer rule in [crates/README.md](../README.md).
 ## Public surface
 
 - [`McpState`](src/state.rs) — the services the tools may reach. `api` builds it from its
-  `AppState`. It holds `Arc<RwLock<dyn Trait>>`, so a tool never knows which backend it uses.
+  `AppState`. It holds `Arc<dyn Trait>`, so a tool never knows which backend it uses.
 - [`mcp_routes`](src/routes.rs) — builds the `Router` holding the endpoint. It is generic over
   the caller's state, so it can be merged into `api`'s router before that router gets its state.
 
@@ -131,8 +131,7 @@ claude mcp add --transport http backend http://localhost:8080/mcp \
 - Only `McpState` and `mcp_routes` are public; every other item stays crate-private.
 - No business logic in a tool: it calls `app_core` and serialises the result.
 - Never check access in a tool. Pass the caller to `app_core`, which refuses.
-- Never lock a service in a tool. Pass the `Arc<RwLock<dyn Trait>>` to `app_core`, which
-  locks only around each call to the service.
+- Never wrap a service in a lock. Pass the `Arc<dyn Trait>` to `app_core`.
 - Every tool group must be added to the `#[tool_handler]` sum in `server.rs`.
 - No stdio transport.
 - Keep sessions off, so responses stay plain JSON and survive the API's `TimeoutLayer`.

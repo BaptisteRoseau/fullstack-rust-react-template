@@ -90,8 +90,8 @@ The template shows one tool. Keep to its shape:
   `Result<CallToolResult, McpError>`, so the body can use `?`.
 - Build the answer with `structured(...)`, which fills both `structuredContent` and its text
   rendering.
-- Never lock a service in a tool. Pass `&self.state.database` to `app_core`, which locks
-  only around each call to the service.
+- Never wrap a service in a lock. Pass `&self.state.database`, an `Arc<dyn Database>`, to
+  `app_core`.
 - Call `app_core::*` for all business logic.
 
 ```rust

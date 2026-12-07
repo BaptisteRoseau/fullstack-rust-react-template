@@ -6,7 +6,6 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, header};
 use axum::response::IntoResponse;
 use storage::Storage;
-use tokio::sync::RwLock;
 
 use super::models::{PostUploadParams, PutUploadResponse};
 use crate::endpoints::storage::models::DeleteRemoveResponse;
@@ -36,7 +35,7 @@ crate::endpoints::macros::declare_tag!(
 )]
 pub(crate) async fn upload(
     _user: Option<UserToken>,
-    State(storage): State<Arc<RwLock<dyn Storage>>>,
+    State(storage): State<Arc<dyn Storage>>,
     Path(file): Path<String>,
     Query(params): Query<PostUploadParams>,
     body: Bytes,
@@ -44,7 +43,6 @@ pub(crate) async fn upload(
     let storage_params = params.into_storage_parameters();
     let file_path = FilePath::new(&file);
 
-    let storage = storage.read().await;
     storage
         .save(file_path, &body, &storage_params)
         .await
@@ -69,12 +67,11 @@ pub(crate) async fn upload(
 )]
 pub(crate) async fn download(
     _user: Option<UserToken>,
-    State(storage): State<Arc<RwLock<dyn Storage>>>,
+    State(storage): State<Arc<dyn Storage>>,
     Path(file): Path<String>,
 ) -> Result<impl IntoResponse, ApiError> {
     let file_path = FilePath::new(&file);
 
-    let storage = storage.read().await;
     let content = storage
         .load(file_path)
         .await
@@ -105,12 +102,11 @@ pub(crate) async fn download(
 )]
 pub(crate) async fn delete_stored_file(
     _user: Option<UserToken>,
-    State(storage): State<Arc<RwLock<dyn Storage>>>,
+    State(storage): State<Arc<dyn Storage>>,
     Path(file): Path<String>,
 ) -> Result<impl IntoResponse, ApiError> {
     let file_path = FilePath::new(&file);
 
-    let storage = storage.write().await;
     storage
         .delete(file_path)
         .await

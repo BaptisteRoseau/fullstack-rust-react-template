@@ -9,7 +9,6 @@ use serde_json::Value;
 use testcontainers::core::ContainerPort::Tcp;
 use testcontainers::core::WaitFor;
 use testcontainers::{ContainerAsync, GenericImage, ImageExt, runners::AsyncRunner};
-use tokio::sync::RwLock;
 
 use authenticator::backends::Keycloak;
 use cache::Cache;
@@ -190,10 +189,8 @@ impl KeycloakFixture {
         client_id: &str,
         client_secret: &str,
     ) -> Keycloak {
-        let cache: Arc<RwLock<dyn Cache>> =
-            Arc::new(RwLock::new(HashMapCache::default()));
-        let database: Arc<RwLock<dyn Database>> =
-            Arc::new(RwLock::new(MockDatabase::default()));
+        let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
+        let database: Arc<dyn Database> = Arc::new(MockDatabase::default());
 
         Keycloak::try_new(
             &self.config(realm, client_id, client_secret),

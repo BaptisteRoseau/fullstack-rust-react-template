@@ -5,7 +5,7 @@ use uuid::Uuid;
 /// Integration tests for the Database trait, run against every backend.
 ///
 /// When adding a test here:
-/// - mark it `#[test_trait]` and take the subject as `&mut impl Database`; the
+/// - mark it `#[test_trait]` and take the subject as `&impl Database`; the
 ///   function name becomes the test name, and that is the only place it is written
 /// - helpers are regular functions, left alone by the macro
 #[test_trait_suite]
@@ -13,7 +13,7 @@ pub mod suite {
     use super::*;
 
     #[test_trait]
-    async fn create_api_key(db: &mut impl Database) {
+    async fn create_api_key(db: &impl Database) {
         let owner = create_test_user(db).await;
         let perms = serde_json::json!(["UploadFile"]);
         let key = db
@@ -27,7 +27,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn read_api_key_by_hash(db: &mut impl Database) {
+    async fn read_api_key_by_hash(db: &impl Database) {
         let owner = create_test_user(db).await;
         let hash = format!("readhash-{}", Uuid::new_v4());
         db.create_api_key(
@@ -49,7 +49,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn read_api_keys_by_owner(db: &mut impl Database) {
+    async fn read_api_keys_by_owner(db: &impl Database) {
         let owner = create_test_user(db).await;
         let stranger = create_test_user(db).await;
         let older = create_owned_api_key(db, owner, "older").await;
@@ -70,7 +70,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn read_api_keys_by_owner_without_any(db: &mut impl Database) {
+    async fn read_api_keys_by_owner_without_any(db: &impl Database) {
         let owner = create_test_user(db).await;
 
         let keys = db
@@ -86,7 +86,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn update_user(db: &mut impl Database) {
+    async fn update_user(db: &impl Database) {
         let id = create_test_user(db).await;
 
         let updated = db
@@ -118,7 +118,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn update_user_unknown(db: &mut impl Database) {
+    async fn update_user_unknown(db: &impl Database) {
         let id = Uuid::new_v4();
 
         let result = db
@@ -136,7 +136,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn register_keeps_the_local_name(db: &mut impl Database) {
+    async fn register_keeps_the_local_name(db: &impl Database) {
         let id = Uuid::new_v4();
         let username = format!("testuser-{id}");
         let email = format!("{username}@example.com");
@@ -174,7 +174,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn delete_api_key(db: &mut impl Database) {
+    async fn delete_api_key(db: &impl Database) {
         let owner = create_test_user(db).await;
         let hash = format!("delhash-{}", Uuid::new_v4());
         let key = db
@@ -193,7 +193,7 @@ pub mod suite {
     }
 
     #[test_trait]
-    async fn delete_api_key_nonexistent(db: &mut impl Database) {
+    async fn delete_api_key_nonexistent(db: &impl Database) {
         let result = db.delete_api_key(Uuid::new_v4()).await;
         match result {
             Ok(false) => {}
@@ -209,7 +209,7 @@ pub mod suite {
 /// terms of the trait alone. Uses a unique id, username and email per call: the
 /// latter two are UNIQUE NOT NULL, so sharing them would make parallel trials
 /// collide.
-async fn create_test_user(db: &mut impl Database) -> Uuid {
+async fn create_test_user(db: &impl Database) -> Uuid {
     let id = Uuid::new_v4();
     let username = format!("testuser-{id}");
     let email = format!("{username}@example.com");
@@ -223,7 +223,7 @@ async fn create_test_user(db: &mut impl Database) -> Uuid {
 /// Creates a key owned by `owner` and returns its id.
 ///
 /// Hashes are UNIQUE, so each call derives its own rather than sharing one.
-async fn create_owned_api_key(db: &mut impl Database, owner: Uuid, name: &str) -> Uuid {
+async fn create_owned_api_key(db: &impl Database, owner: Uuid, name: &str) -> Uuid {
     db.create_api_key(
         owner,
         name.to_string(),

@@ -31,8 +31,14 @@ done < <(grep -rnE 'build_patch|\.patch\(\)|database::crud' --include='*.rs' \
 echo "Concrete backends in app_core:"
 while read -r hit; do
     [ -z "$hit" ] && continue
-    report "$hit names a concrete backend; take &Arc<RwLock<dyn Trait>> instead"
+    report "$hit names a concrete backend; take &Arc<dyn Trait> instead"
 done < <(grep -rn '::backends::' --include='*.rs' crates/app_core/src || true)
+
+echo "Services wrapped in a lock:"
+while read -r hit; do
+    [ -z "$hit" ] && continue
+    report "$hit wraps a service in a lock; share it as Arc<dyn Trait>, its methods take &self"
+done < <(grep -rnE 'RwLock<dyn|Mutex<dyn' --include='*.rs' crates || true)
 
 echo "Boxed app_core errors:"
 while read -r hit; do

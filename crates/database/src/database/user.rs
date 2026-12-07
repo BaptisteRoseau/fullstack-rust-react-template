@@ -7,15 +7,13 @@ use uuid::Uuid;
 /// Defines the Database trait interface.
 #[async_trait]
 pub trait DatabaseUser: Send + Sync {
-    async fn create_user(&mut self, patch: UserPatch)
-    -> Result<User, Box<DatabaseError>>;
+    async fn create_user(&self, patch: UserPatch) -> Result<User, Box<DatabaseError>>;
 
     /// Applies the fields the patch sets. Answers [`DatabaseError::NotFound`]
     /// when no row carries the patch's id.
-    async fn update_user(&mut self, patch: UserPatch)
-    -> Result<User, Box<DatabaseError>>;
+    async fn update_user(&self, patch: UserPatch) -> Result<User, Box<DatabaseError>>;
     async fn read_user(&self, uuid: Uuid) -> Result<User, Box<DatabaseError>>;
-    async fn delete_user(&mut self, uuid: Uuid) -> Result<bool, Box<DatabaseError>>;
+    async fn delete_user(&self, uuid: Uuid) -> Result<bool, Box<DatabaseError>>;
 
     /// Creates the row on first login from the identity provider's claims.
     ///
@@ -23,7 +21,7 @@ pub trait DatabaseUser: Send + Sync {
     /// and `last_name` become locally owned once the row exists, so that a
     /// profile edit is not reverted by the next login.
     async fn register(
-        &mut self,
+        &self,
         id: Uuid,
         username: String,
         first_name: String,

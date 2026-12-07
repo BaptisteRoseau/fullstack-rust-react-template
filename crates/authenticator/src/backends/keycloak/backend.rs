@@ -4,7 +4,6 @@ use async_trait::async_trait;
 use cache::Cache;
 use config::Config;
 use database::Database;
-use tokio::sync::RwLock;
 
 use crate::authenticator::Authenticator;
 use crate::error::AuthenticatorError;
@@ -26,8 +25,8 @@ pub struct Keycloak {
 impl Keycloak {
     pub async fn try_new(
         config: &Config,
-        cache: Arc<RwLock<dyn Cache>>,
-        database: Arc<RwLock<dyn Database>>,
+        cache: Arc<dyn Cache>,
+        database: Arc<dyn Database>,
     ) -> Result<Self, Box<AuthenticatorError>> {
         let endpoints = Endpoints::from_issuer(&config.authenticator.issuer_url);
         let jwt =

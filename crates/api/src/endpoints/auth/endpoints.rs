@@ -14,7 +14,6 @@ use axum::{
 };
 use axum_extra::extract::cookie::CookieJar;
 use config::Config;
-use tokio::sync::RwLock;
 
 use super::cookies::{REFRESH_COOKIE, clear_token_cookies, set_token_cookies};
 use super::models::{GetCallbackParams, GetLoginParams, GetMeResponse, PatchMeRequest};
@@ -41,12 +40,10 @@ crate::endpoints::macros::declare_tag!(
     ),
 )]
 pub(crate) async fn login(
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
+    State(authenticator): State<Arc<dyn Authenticator>>,
     Query(params): Query<GetLoginParams>,
 ) -> Result<Redirect, ApiError> {
     let url = authenticator
-        .read()
-        .await
         .authorize_url(LoginScreen::Login, params.redirect.as_deref())
         .await?;
     Ok(Redirect::to(&url))
@@ -63,12 +60,10 @@ pub(crate) async fn login(
     ),
 )]
 pub(crate) async fn register(
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
+    State(authenticator): State<Arc<dyn Authenticator>>,
     Query(params): Query<GetLoginParams>,
 ) -> Result<Redirect, ApiError> {
     let url = authenticator
-        .read()
-        .await
         .authorize_url(LoginScreen::Register, params.redirect.as_deref())
         .await?;
     Ok(Redirect::to(&url))
@@ -85,8 +80,8 @@ pub(crate) async fn register(
     ),
 )]
 pub(crate) async fn callback(
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
-    State(database): State<Arc<RwLock<dyn database::Database>>>,
+    State(authenticator): State<Arc<dyn Authenticator>>,
+    State(database): State<Arc<dyn database::Database>>,
     State(config): State<Arc<Config>>,
     jar: CookieJar,
     Query(params): Query<GetCallbackParams>,
@@ -97,17 +92,9 @@ pub(crate) async fn callback(
         return Ok((jar, Redirect::to(frontend_url)));
     };
 
-    let session = authenticator
-        .read()
-        .await
-        .exchange_code(&code, &state)
-        .await?;
+    let session = authenticator.exchange_code(&code, &state).await?;
 
-    let info = authenticator
-        .read()
-        .await
-        .userinfo(&session.tokens.access_token)
-        .await?;
+    let info = authenticator.userinfo(&session.tokens.access_token).await?;
     register_user(&info, &database).await?;
 
     let jar = set_token_cookies(jar, &session.tokens, config.api.cookie_secure);
@@ -126,7 +113,7 @@ pub(crate) async fn callback(
     ),
 )]
 pub(crate) async fn refresh(
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
+    State(authenticator): State<Arc<dyn Authenticator>>,
     State(config): State<Arc<Config>>,
     jar: CookieJar,
 ) -> Result<(CookieJar, StatusCode), ApiError> {
@@ -135,12 +122,7 @@ pub(crate) async fn refresh(
         return Err(ApiError::Unauthorized);
     };
 
-    match authenticator
-        .read()
-        .await
-        .refresh_tokens(&refresh_token)
-        .await
-    {
+    match authenticator.refresh_tokens(&refresh_token).await {
         Ok(tokens) => Ok((
             set_token_cookies(jar, &tokens, config.api.cookie_secure),
             StatusCode::OK,
@@ -159,11 +141,11 @@ pub(crate) async fn refresh(
     ),
 )]
 pub(crate) async fn logout(
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
+    State(authenticator): State<Arc<dyn Authenticator>>,
     jar: CookieJar,
 ) -> Result<(CookieJar, StatusCode), ApiError> {
     if let Some(refresh_token) = jar.get(REFRESH_COOKIE).map(|c| c.value().to_string()) {
-        let _ = authenticator.read().await.logout(&refresh_token).await;
+        let _ = authenticator.logout(&refresh_token).await;
     }
     Ok((clear_token_cookies(jar), StatusCode::NO_CONTENT))
 }
@@ -183,7 +165,7 @@ pub(crate) async fn logout(
 )]
 pub(crate) async fn me(
     user: UserToken,
-    State(database): State<Arc<RwLock<dyn database::Database>>>,
+    State(database): State<Arc<dyn database::Database>>,
 ) -> Result<Json<GetMeResponse>, ApiError> {
     let caller = user.caller();
     let profile = app_core::user::read_profile(&database, caller, caller.id)
@@ -209,7 +191,7 @@ pub(crate) async fn me(
 )]
 pub(crate) async fn update_me(
     user: UserToken,
-    State(database): State<Arc<RwLock<dyn database::Database>>>,
+    State(database): State<Arc<dyn database::Database>>,
     Json(body): Json<PatchMeRequest>,
 ) -> Result<Json<GetMeResponse>, ApiError> {
     let caller = user.caller();
@@ -232,7 +214,7 @@ pub(crate) async fn update_me(
 /// Creates or syncs the local user row from Keycloak's userinfo claims.
 async fn register_user(
     info: &UserInfo,
-    database: &Arc<RwLock<dyn database::Database>>,
+    database: &Arc<dyn database::Database>,
 ) -> Result<(), ApiError> {
     app_core::user::register(
         database,

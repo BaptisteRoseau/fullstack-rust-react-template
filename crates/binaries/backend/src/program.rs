@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use authenticator::backends::Keycloak;
 use cache::backends::redis::Redis;
-use tokio::sync::RwLock;
 
 use anyhow::Error;
 use api::AppState;
@@ -26,13 +25,12 @@ pub(crate) async fn run(config: Config) -> Result<(), anyhow::Error> {
     =========================== */
 
     info!("Initializing Database...");
-    let database: Arc<RwLock<dyn database::Database>> =
-        Arc::new(RwLock::new(Postgres::try_from(&config).await?));
+    let database: Arc<dyn database::Database> =
+        Arc::new(Postgres::try_from(&config).await?);
     info!("Initialized Database");
 
     info!("Initializing Storage...");
-    let storage: Arc<RwLock<dyn storage::Storage>> =
-        Arc::new(RwLock::new(S3::try_from(config.as_ref())?));
+    let storage: Arc<dyn storage::Storage> = Arc::new(S3::try_from(config.as_ref())?);
     info!("Initialized Storage");
 
     info!("Initializing Cache...");
@@ -40,7 +38,7 @@ pub(crate) async fn run(config: Config) -> Result<(), anyhow::Error> {
     if let Err(e) = redis.ping().await {
         warn!("Could not connect to Redis yet: {e}");
     }
-    let cache: Arc<RwLock<dyn cache::Cache>> = Arc::new(RwLock::new(redis));
+    let cache: Arc<dyn cache::Cache> = Arc::new(redis);
     info!("Initialized Cache");
 
     info!("Initializing Authenticator...");
@@ -52,7 +50,7 @@ pub(crate) async fn run(config: Config) -> Result<(), anyhow::Error> {
         database,
         storage,
         cache,
-        Arc::new(RwLock::new(authenticator)),
+        Arc::new(authenticator),
         Arc::clone(&config),
     );
 

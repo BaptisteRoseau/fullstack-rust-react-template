@@ -23,7 +23,7 @@ fn test_mcp_config(path: &str) -> McpConfig {
 }
 
 fn test_router(path: &str) -> Router {
-    let state = McpState::new(Arc::new(tokio::sync::RwLock::new(MockDatabase::default())));
+    let state = McpState::new(Arc::new(MockDatabase::default()));
     mcp_routes::<()>(&test_mcp_config(path), state)
 }
 

@@ -105,15 +105,12 @@ where
         };
 
         let app_state = parts.extract_with_state::<AppState, _>(state).await?;
-        let user;
-        {
-            let authenticator = app_state.authenticator.read().await;
-            user = authenticator
-                .validate(&token)
-                .await
-                .map_err(credential_error)?;
-        }
-        let user: UserToken = user.into();
+        let user: UserToken = app_state
+            .authenticator
+            .validate(&token)
+            .await
+            .map_err(credential_error)?
+            .into();
         Span::current().record("user_id", tracing::field::display(user.caller().id));
         Ok(Some(user))
     }

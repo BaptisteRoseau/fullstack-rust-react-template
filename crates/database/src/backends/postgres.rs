@@ -165,16 +165,10 @@ impl CrudExecutor for Postgres {
 
 #[async_trait]
 impl DatabaseUser for Postgres {
-    async fn create_user(
-        &mut self,
-        patch: UserPatch,
-    ) -> Result<User, Box<DatabaseError>> {
+    async fn create_user(&self, patch: UserPatch) -> Result<User, Box<DatabaseError>> {
         Ok(patch.execute(self).await?)
     }
-    async fn update_user(
-        &mut self,
-        patch: UserPatch,
-    ) -> Result<User, Box<DatabaseError>> {
+    async fn update_user(&self, patch: UserPatch) -> Result<User, Box<DatabaseError>> {
         let id = patch.id;
         patch.execute(self).await.map_err(|e| match e {
             CrudError::Sqlx(sqlx::Error::RowNotFound) => {
@@ -195,13 +189,13 @@ impl DatabaseUser for Postgres {
                 other => Box::new(DatabaseError::Sqlx(other)),
             })
     }
-    async fn delete_user(&mut self, uuid: Uuid) -> Result<bool, Box<DatabaseError>> {
+    async fn delete_user(&self, uuid: Uuid) -> Result<bool, Box<DatabaseError>> {
         let q = sqlx::query("DELETE * FROM user where id == %s").bind(uuid);
         Ok(q.execute(&self.pool).await?.rows_affected() == 1)
     }
 
     async fn register(
-        &mut self,
+        &self,
         id: Uuid,
         username: String,
         first_name: String,
@@ -250,7 +244,7 @@ impl DatabaseUser for Postgres {
 #[async_trait]
 impl DatabaseApiKey for Postgres {
     async fn create_api_key(
-        &mut self,
+        &self,
         owner: Uuid,
         name: String,
         hash: String,
@@ -319,7 +313,7 @@ impl DatabaseApiKey for Postgres {
         .map_err(|e| Box::new(DatabaseError::Sqlx(e)))
     }
 
-    async fn delete_api_key(&mut self, id: Uuid) -> Result<bool, Box<DatabaseError>> {
+    async fn delete_api_key(&self, id: Uuid) -> Result<bool, Box<DatabaseError>> {
         let rows = sqlx::query("DELETE FROM api_key WHERE id = $1")
             .bind(id)
             .execute(&self.pool)

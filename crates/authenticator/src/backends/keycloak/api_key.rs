@@ -6,21 +6,17 @@ use std::sync::Arc;
 use cache::Cache;
 use database::Database;
 use sha2::{Digest, Sha256};
-use tokio::sync::RwLock;
 
 use crate::error::AuthenticatorError;
 use crate::models::Caller;
 
 pub(super) struct ApiKeyValidator {
-    cache: Arc<RwLock<dyn Cache>>,
-    database: Arc<RwLock<dyn Database>>,
+    cache: Arc<dyn Cache>,
+    database: Arc<dyn Database>,
 }
 
 impl ApiKeyValidator {
-    pub(super) fn new(
-        cache: Arc<RwLock<dyn Cache>>,
-        database: Arc<RwLock<dyn Database>>,
-    ) -> Self {
+    pub(super) fn new(cache: Arc<dyn Cache>, database: Arc<dyn Database>) -> Self {
         Self { cache, database }
     }
 
@@ -36,8 +32,6 @@ impl ApiKeyValidator {
 
         let api_key = self
             .database
-            .read()
-            .await
             .read_api_key_by_hash(&hashed)
             .await
             .map_err(|_| AuthenticatorError::AuthenticationFailure)?;
@@ -58,8 +52,6 @@ impl ApiKeyValidator {
         hashed: &str,
     ) -> Result<(), Box<AuthenticatorError>> {
         self.cache
-            .read()
-            .await
             .delete(hashed)
             .await
             .map_err(|error| Box::new(AuthenticatorError::from(error)))
@@ -67,7 +59,7 @@ impl ApiKeyValidator {
 
     /// Gets the token from local cache
     async fn try_get_cache(&self, hashed: &str) -> Option<Caller> {
-        if let Some(value) = self.cache.read().await.get_nofail(hashed).await
+        if let Some(value) = self.cache.get_nofail(hashed).await
             && let Ok(caller) = serde_json::from_value::<Caller>(value)
         {
             return Some(caller);
@@ -78,11 +70,7 @@ impl ApiKeyValidator {
     /// Sets the token into local cache
     async fn set_cache(&self, caller: &Caller, hashed: &str) {
         if let Ok(value) = serde_json::to_value(caller) {
-            self.cache
-                .read()
-                .await
-                .set_nofail(hashed, &value, Some(300))
-                .await;
+            self.cache.set_nofail(hashed, &value, Some(300)).await;
         }
     }
 }

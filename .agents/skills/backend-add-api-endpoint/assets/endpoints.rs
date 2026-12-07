@@ -10,7 +10,6 @@ use axum::{
     http::StatusCode,
     response::Json,
 };
-use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use super::models::{GetWidgetResponse, PostWidgetRequest};
@@ -34,10 +33,10 @@ use crate::{
 )]
 pub(crate) async fn get_widget(
     user: UserToken,
-    State(db): State<Arc<RwLock<dyn database::Database>>>,
+    State(db): State<Arc<dyn database::Database>>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<GetWidgetResponse>, ApiError> {
-    // `app_core` locks the database and runs the access check. It answers `NotFound` on
+    // `app_core` runs the access check. It answers `NotFound` on
     // refusal, which `?` turns into a 404.
     let widget = app_core::widget::get_widget(&db, user.caller(), id).await?;
 
@@ -57,7 +56,7 @@ pub(crate) async fn get_widget(
 )]
 pub(crate) async fn create_widget(
     user: UserToken,
-    State(db): State<Arc<RwLock<dyn database::Database>>>,
+    State(db): State<Arc<dyn database::Database>>,
     Json(body): Json<PostWidgetRequest>,
 ) -> Result<(StatusCode, Json<GetWidgetResponse>), ApiError> {
     let widget = app_core::widget::create_widget(&db, user.caller(), body.name)

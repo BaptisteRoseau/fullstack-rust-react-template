@@ -8,8 +8,8 @@ tests
 └── trait_tests.rs    # the `#[test_trait_suite]` module for the Database trait
 ```
 
-The suite's subject is `&mut impl Database`, so each trial gets its own instance and
-`trials_shared` is not generated.
+The suite's subject is `&impl Database`. Each trial still gets its own instance through
+`trials`, so a test never sees the rows of another.
 
 ## The Postgres fixture
 

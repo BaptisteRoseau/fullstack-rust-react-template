@@ -6,7 +6,7 @@ description: Use when adding or changing a business rule, a domain model or a fu
 # Add an app_core function
 
 `api` handlers and `mcp` tools both call the same `app_core` function. Every rule the function
-skips — an access check, a model conversion, a short lock — is skipped by every entry point at
+skips — an access check, a model conversion — is skipped by every entry point at
 once, and the compiler does not notice.
 
 Read [crates/app_core/README.md](../../../crates/app_core/README.md) first for the models and the
@@ -58,13 +58,11 @@ Copy the shape of `get_api_key` in [api_key.rs](../../../crates/app_core/src/api
 ```rust
 /// Reads one key. A key the caller does not own answers `NotFound`.
 pub async fn get_api_key(
-    db: &Arc<RwLock<dyn Database>>,
+    db: &Arc<dyn Database>,
     caller: &Caller,
     id: Uuid,
 ) -> Result<ApiKey, AppCoreError> {
     let db_key = db
-        .read()
-        .await
         .read_api_key_by_id(id)
         .await
         .map_err(|error| AppCoreError::from_database(*error))?;
@@ -73,11 +71,8 @@ pub async fn get_api_key(
 }
 ```
 
-- Take each service as `&Arc<RwLock<dyn Trait>>`, never an owned `Arc` and never a concrete
-  backend such as `Postgres`.
-- Lock only around each call to the service: `db.read().await.<call>().await`. Never bind the
-  guard to a variable that lives across other work, such as a second service call or a
-  conversion. A held write lock blocks every other request in the process.
+- Take each service as `&Arc<dyn Trait>`, never an owned `Arc`, never a concrete backend such
+  as `Postgres`, and never wrapped in a lock: every service method takes `&self`.
 - Return `Result<_, AppCoreError>`, never `Box<AppCoreError>`. Map a database error with
   `AppCoreError::from_database(*error)` so a missing row stays `NotFound`.
 
@@ -121,5 +116,4 @@ cargo test -p app_core --all-features
 ```
 
 - [ ] Every function acting for someone takes `&Caller` and refuses with `NotFound`.
-- [ ] No lock guard lives across a second service call or other work.
 - [ ] Each new model converts from the database row, and the protocol layers convert from it.

@@ -6,7 +6,6 @@ use axum::{
     http::StatusCode,
     response::Json,
 };
-use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use super::models::{CreateApiKeyRequest, CreateApiKeyResponse, GetApiKeyResponse};
@@ -36,7 +35,7 @@ fn parse_permissions(raw: &[String]) -> Vec<rbac::Permissions> {
 )]
 pub(crate) async fn create_api_key(
     user: UserToken,
-    State(db): State<Arc<RwLock<dyn database::Database>>>,
+    State(db): State<Arc<dyn database::Database>>,
     Json(body): Json<CreateApiKeyRequest>,
 ) -> Result<(StatusCode, Json<CreateApiKeyResponse>), ApiError> {
     let permissions = parse_permissions(&body.permissions);
@@ -63,7 +62,7 @@ pub(crate) async fn create_api_key(
 )]
 pub(crate) async fn list_api_keys(
     user: UserToken,
-    State(db): State<Arc<RwLock<dyn database::Database>>>,
+    State(db): State<Arc<dyn database::Database>>,
 ) -> Result<Json<Vec<GetApiKeyResponse>>, ApiError> {
     let api_keys = app_core::api_key::list_api_keys(&db, user.caller()).await?;
 
@@ -86,7 +85,7 @@ pub(crate) async fn list_api_keys(
 )]
 pub(crate) async fn get_api_key(
     user: UserToken,
-    State(db): State<Arc<RwLock<dyn database::Database>>>,
+    State(db): State<Arc<dyn database::Database>>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<GetApiKeyResponse>, ApiError> {
     let api_key = app_core::api_key::get_api_key(&db, user.caller(), id).await?;
@@ -108,8 +107,8 @@ pub(crate) async fn get_api_key(
 )]
 pub(crate) async fn delete_api_key(
     user: UserToken,
-    State(db): State<Arc<RwLock<dyn database::Database>>>,
-    State(authenticator): State<Arc<RwLock<dyn Authenticator>>>,
+    State(db): State<Arc<dyn database::Database>>,
+    State(authenticator): State<Arc<dyn Authenticator>>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     app_core::api_key::delete_api_key(&db, &authenticator, user.caller(), id).await?;

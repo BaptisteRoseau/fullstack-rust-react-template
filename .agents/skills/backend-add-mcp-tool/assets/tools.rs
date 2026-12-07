@@ -36,8 +36,7 @@ no widget has that id or the caller may not see it.")]
     /// Body of [`Self::get_widget`], split out so it can use `?` over [`McpError`].
     ///
     /// Takes the arguments, calls `app_core` with the caller, serialises the result. No
-    /// domain logic, no access check and no lock: `app_core` locks the database only
-    /// around each call to it.
+    /// domain logic and no access check: `app_core` runs the check.
     async fn read_widget(
         &self,
         parts: &Parts,

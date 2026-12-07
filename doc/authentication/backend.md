@@ -15,7 +15,7 @@ Both roles sit behind a single trait,
 [`Authenticator`](../../crates/authenticator/src/authenticator.rs), implemented by one
 backend, [`backends::Keycloak`](../../crates/authenticator/src/backends/keycloak/). The
 OAuth half is built on the [`oauth2`](https://docs.rs/oauth2) v5 crate. `AppState` holds it
-as `Arc<RwLock<dyn Authenticator>>`, like every other service the API depends on.
+as `Arc<dyn Authenticator>`, like every other service the API depends on.
 
 | Method | Responsibility |
 | --- | --- |
@@ -99,6 +99,6 @@ is rejected by browsers on credentialed (cookie) requests.
 
 The `Keycloak` backend is constructed in
 [`crates/binaries/backend/src/program.rs`](../../crates/binaries/backend/src/program.rs) and
-held in `AppState` as `Arc<RwLock<dyn Authenticator>>`, next to the shared `Arc<Config>` the
+held in `AppState` as `Arc<dyn Authenticator>`, next to the shared `Arc<Config>` the
 handlers read the cookie and redirect policy from. See
 [configuration.md](./configuration.md) for the settings it reads.

@@ -72,6 +72,12 @@ crates/
 ```
 
 The trait is public and `Send + Sync`. It is the only thing `app_core` and `api` import.
+
+Every trait method takes `&self`, and the layers share a service as `Arc<dyn Trait>`, with no
+lock around it. A backend needing mutable state locks it inside the method, never across an
+`.await`: [HashMapCache](./cache/src/backends/hash_map.rs) and
+[MockDatabase](./database/src/testing.rs) do this. A backend built on a pool or a client (Postgres,
+Redis, S3) needs no lock.
 [cache](./cache) is the smallest complete example.
 
 Backends are behind Cargo features, so a build can drop the ones it does not use.

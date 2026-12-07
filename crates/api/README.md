@@ -10,7 +10,7 @@ directly by handlers.
 ## Public surface
 
 - `AppState` ([app_state.rs](src/app_state.rs)) — the `Clone` struct injected into every
-  handler via Axum's `State` extractor. Holds `Arc<RwLock<dyn Trait>>` for each service
+  handler via Axum's `State` extractor. Holds `Arc<dyn Trait>` for each service
   (`Database`, `Storage`, `Cache`, `Authenticator`) plus `Arc<Config>`, so a handler never
   knows which backend is behind the trait.
 - `routes::public_routes` — builds the full `Router`, mounted at `/api`, with Swagger UI
@@ -73,8 +73,8 @@ what the client receives.
   future entry point forget.
 - Never read a row in a handler to decide whether the caller may touch it. Add or extend an
   `app_core` function that takes the caller instead.
-- Never lock a service in a handler. Pass the `Arc<RwLock<dyn Trait>>` to `app_core`, which
-  locks only around each call to the service.
+- Never wrap a service in a lock. Services are shared as `Arc<dyn Trait>` and their methods take
+  `&self`; pass the `Arc` to `app_core`.
 
 ## Skills
 

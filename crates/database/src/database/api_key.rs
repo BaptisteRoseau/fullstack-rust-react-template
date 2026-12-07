@@ -8,7 +8,7 @@ use uuid::Uuid;
 #[async_trait]
 pub trait DatabaseApiKey: Send + Sync {
     async fn create_api_key(
-        &mut self,
+        &self,
         owner: Uuid,
         name: String,
         hash: String,
@@ -28,5 +28,5 @@ pub trait DatabaseApiKey: Send + Sync {
         owner: Uuid,
     ) -> Result<Vec<ApiKey>, Box<DatabaseError>>;
 
-    async fn delete_api_key(&mut self, id: Uuid) -> Result<bool, Box<DatabaseError>>;
+    async fn delete_api_key(&self, id: Uuid) -> Result<bool, Box<DatabaseError>>;
 }

@@ -36,7 +36,7 @@ Read the closest existing example before writing a new one. [`crates/cache/tests
 | Crate | Trait | Backends | Notable for |
 | --- | --- | --- | --- |
 | [`cache`](../../../crates/cache/tests) | `Cache` | [`redis.rs`](../../../crates/cache/tests/backends/redis.rs), [`hash_map.rs`](../../../crates/cache/tests/backends/hash_map.rs) | Start here. Two binaries, one containerless, both on [`trait_tests.rs`](../../../crates/cache/tests/trait_tests.rs) |
-| [`database`](../../../crates/database/tests) | `Database` | [`postgres.rs`](../../../crates/database/tests/backends/postgres.rs), [`mock.rs`](../../../crates/database/tests/backends/mock.rs) | `&mut impl` subject; migrations in `start()`; feature-gated double |
+| [`database`](../../../crates/database/tests) | `Database` | [`postgres.rs`](../../../crates/database/tests/backends/postgres.rs), [`mock.rs`](../../../crates/database/tests/backends/mock.rs) | migrations in `start()`; feature-gated double with interior mutability |
 | [`storage`](../../../crates/storage/tests) | `Storage` | [`s3.rs`](../../../crates/storage/tests/backends/s3.rs) | `GenericImage`, post-start provisioning, an asset copied into the container |
 | [`authenticator`](../../../crates/authenticator/tests) | `Authenticator` | [`keycloak.rs`](../../../crates/authenticator/tests/backends/keycloak.rs) | [Two suite modules](../../../crates/authenticator/tests/trait_tests), `trials_shared`, [`ProviderAgent`](../../../crates/authenticator/tests/trait_tests/provider.rs) context |
 

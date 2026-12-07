@@ -16,7 +16,6 @@ use oauth2::{
     TokenResponse, TokenUrl,
 };
 use serde::{Deserialize, Serialize};
-use tokio::sync::RwLock;
 
 use cache::Cache;
 
@@ -41,7 +40,7 @@ const SCOPES: [&str; 3] = ["openid", "email", "profile"];
 pub(super) struct OidcFlow {
     client: ConfiguredClient,
     http: oauth2::reqwest::Client,
-    cache: Arc<RwLock<dyn Cache>>,
+    cache: Arc<dyn Cache>,
     registrations_url: String,
     logout_url: String,
     userinfo_url: String,
@@ -54,7 +53,7 @@ impl OidcFlow {
     pub(super) fn try_new(
         config: &AuthenticatorConfig,
         endpoints: &Endpoints,
-        cache: Arc<RwLock<dyn Cache>>,
+        cache: Arc<dyn Cache>,
     ) -> Result<Self, Box<AuthenticatorError>> {
         let client = BasicClient::new(ClientId::new(config.client_id.clone()))
             .set_client_secret(ClientSecret::new(config.client_secret.clone()))
@@ -123,8 +122,6 @@ impl OidcFlow {
         let value = serde_json::to_value(&pending)
             .map_err(|e| oidc_error(format!("serialize login state: {e}")))?;
         self.cache
-            .read()
-            .await
             .set(&state_key(csrf.secret()), &value, Some(STATE_TTL_SECONDS))
             .await
             .map_err(|e| oidc_error(format!("persist login state: {e}")))?;
@@ -142,13 +139,11 @@ impl OidcFlow {
         let key = state_key(state);
         let value = self
             .cache
-            .read()
-            .await
             .get(&key)
             .await
             .map_err(|e| oidc_error(format!("read login state: {e}")))?
             .ok_or_else(|| Box::new(AuthenticatorError::InvalidState))?;
-        self.cache.read().await.delete_nofail(&key).await;
+        self.cache.delete_nofail(&key).await;
 
         let pending: PendingLogin = serde_json::from_value(value)
             .map_err(|e| oidc_error(format!("deserialize login state: {e}")))?;
