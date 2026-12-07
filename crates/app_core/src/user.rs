@@ -72,46 +72,46 @@ pub async fn update_profile(
         .map_err(|error| CoreError::from_database(*error))
 }
 
-pub async fn create_user<U: Into<UserPatch>>(
-    user: U,
-    database: Arc<RwLock<dyn Database>>,
-) -> Result<User, Box<CoreError>> {
-    let patch: UserPatch = user.into();
-    {
-        let mut db = database.write().await;
-        Ok(db.create_user(patch).await?)
-    }
+/// Creates a user row from the given fields.
+pub async fn create_user(
+    db: &Arc<RwLock<dyn Database>>,
+    user: UserPatch,
+) -> Result<User, CoreError> {
+    Ok(db.write().await.create_user(user).await?)
 }
 
-pub async fn update_user<U: Into<UserPatch>>(
-    user: U,
-    database: Arc<RwLock<dyn Database>>,
-) -> Result<User, Box<CoreError>> {
-    let patch: UserPatch = user.into();
-    {
-        let mut db = database.write().await;
-        Ok(db.create_user(patch).await?)
-    }
+/// Applies the fields the patch sets. A missing user answers `NotFound`.
+pub async fn update_user(
+    db: &Arc<RwLock<dyn Database>>,
+    user: UserPatch,
+) -> Result<User, CoreError> {
+    db.write()
+        .await
+        .update_user(user)
+        .await
+        .map_err(|error| CoreError::from_database(*error))
 }
 
-pub async fn get_user<U: Into<UserPatch>>(
-    user: U,
-    database: Arc<RwLock<dyn Database>>,
-) -> Result<User, Box<CoreError>> {
-    let patch: UserPatch = user.into();
-    {
-        let mut db = database.write().await;
-        Ok(db.create_user(patch).await?)
-    }
+/// Reads one user. A missing user answers `NotFound`.
+pub async fn get_user(
+    db: &Arc<RwLock<dyn Database>>,
+    id: Uuid,
+) -> Result<User, CoreError> {
+    db.read()
+        .await
+        .read_user(id)
+        .await
+        .map_err(|error| CoreError::from_database(*error))
 }
 
-pub async fn delete_user<U: Into<UserPatch>>(
-    user: U,
-    database: Arc<RwLock<dyn Database>>,
-) -> Result<User, Box<CoreError>> {
-    let patch: UserPatch = user.into();
-    {
-        let mut db = database.write().await;
-        Ok(db.create_user(patch).await?)
+/// Deletes one user. A missing user answers `NotFound`.
+pub async fn delete_user(
+    db: &Arc<RwLock<dyn Database>>,
+    id: Uuid,
+) -> Result<(), CoreError> {
+    let deleted = db.write().await.delete_user(id).await?;
+    if !deleted {
+        return Err(CoreError::NotFound(id.to_string()));
     }
+    Ok(())
 }

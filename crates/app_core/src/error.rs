@@ -19,9 +19,3 @@ impl CoreError {
         }
     }
 }
-
-impl From<Box<database::error::DatabaseError>> for Box<CoreError> {
-    fn from(value: Box<database::error::DatabaseError>) -> Self {
-        Box::new(CoreError::DatabaseError(value))
-    }
-}
