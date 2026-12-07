@@ -1,10 +1,16 @@
 import { http, HttpResponse } from 'msw'
 
 import { listApiKeys, me } from '@/api/generated'
+import { env } from '@/config/env'
 import { endpoint } from '@/test-utils/mocks/utils'
 import { server } from '@/test-utils/server'
 
-import { apiCall } from './client'
+import {
+    apiCall,
+    fetchWithSessionRefresh,
+    loginUrl,
+    registerUrl,
+} from './client'
 import { isApiError } from './errors'
 
 it('unwraps a successful call to its payload', async () => {
@@ -104,4 +110,39 @@ it('refreshes the session once and replays the request on a 401', async () => {
         profile.email,
         `expected the replayed response, got ${profile.email}`,
     ).toBe('ada@example.com')
+})
+
+it('does not refresh when the refresh call itself answers 401', async () => {
+    let refreshes = 0
+    server.use(
+        http.post(endpoint('/api/auth/refresh'), () => {
+            refreshes += 1
+            return HttpResponse.json(
+                { error: 'Not authenticated', id: 'TOKEN_EXPIRED' },
+                { status: 401 },
+            )
+        }),
+    )
+
+    const response = await fetchWithSessionRefresh(
+        `${env.API_URL}/api/auth/refresh`,
+        { method: 'POST' },
+    )
+
+    expect(response.status, `expected the 401, got ${response.status}`).toBe(
+        401,
+    )
+    expect(refreshes, `expected a single refresh call, got ${refreshes}`).toBe(
+        1,
+    )
+})
+
+it('builds the OIDC entry points from the generated routes', () => {
+    expect(loginUrl(), `unexpected login url: ${loginUrl()}`).toBe(
+        `${env.API_URL}/api/auth/login`,
+    )
+    expect(
+        registerUrl('/user'),
+        `unexpected register url: ${registerUrl('/user')}`,
+    ).toBe(`${env.API_URL}/api/auth/register?redirect=%2Fuser`)
 })

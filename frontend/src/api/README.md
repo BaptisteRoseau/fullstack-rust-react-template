@@ -5,7 +5,7 @@ The HTTP client, in four layers, each only allowed to see the one below it:
 ```txt
 api/
 ├── generated/          # SDK built from the backend's OpenAPI document — never edited by hand
-├── client.ts           # transport: apiCall(), fetchWithSessionRefresh
+├── client.ts           # transport: apiCall(), fetchWithSessionRefresh, the OIDC entry URLs
 ├── errors.ts           # ApiError, matchApiError, useApiErrorMessage
 ├── domains/
 │   └── <domain>/        # one noun the interface reasons about (apiKeys, currentUser, users, session)

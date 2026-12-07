@@ -1,10 +1,14 @@
+import type { LoginData, RefreshData, RegisterData } from '@/api/generated'
 import { client } from '@/api/generated/client.gen'
 import { env } from '@/config/env'
 
 import { toApiError, toNetworkError } from './errors'
 
 const API_BASE_URL = `${env.API_URL}/api`
-const REFRESH_URL = `${API_BASE_URL}/auth/refresh`
+const REFRESH_URL = client.buildUrl<RefreshData>({
+    baseUrl: API_BASE_URL,
+    url: '/auth/refresh',
+})
 
 let refreshPromise: Promise<boolean> | null = null
 
@@ -85,4 +89,26 @@ export async function apiCall<TData>(
     }
 
     return result.data as TData
+}
+
+/**
+ * The OIDC entry points are browser navigations, not fetches: the backend
+ * answers them with a redirect to the identity provider, so a call site sets
+ * `location.href` rather than awaiting a response. The paths come from the
+ * generated types, so a renamed route stops type-checking.
+ */
+export function loginUrl(redirectTo?: string): string {
+    return client.buildUrl<LoginData>({
+        baseUrl: API_BASE_URL,
+        url: '/auth/login',
+        query: { redirect: redirectTo },
+    })
+}
+
+export function registerUrl(redirectTo?: string): string {
+    return client.buildUrl<RegisterData>({
+        baseUrl: API_BASE_URL,
+        url: '/auth/register',
+        query: { redirect: redirectTo },
+    })
 }
