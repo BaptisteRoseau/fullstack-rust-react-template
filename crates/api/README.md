@@ -54,7 +54,8 @@ path from `config.swagger`.
 [routes/middlewares.rs](src/routes/middlewares.rs) assembles the production `tower`
 stack in a fixed order (sensitive headers, request id, tracing span, CORS, timeout,
 (de)compression, rate limiting). The order is load-bearing — see the comments in that
-file before reordering a layer.
+file before reordering a layer. The rate limiter is left out when
+`--rate-limiter-refresh-per-second` or `--rate-limiter-burst-size` is `0`.
 
 ## Errors
 

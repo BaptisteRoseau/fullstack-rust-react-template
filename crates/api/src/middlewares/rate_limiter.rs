@@ -8,24 +8,28 @@ use tower_governor::{GovernorError, GovernorLayer, governor::GovernorConfigBuild
 
 use crate::error::ApiError;
 
-/// Builds the rate-limiting middleware layer.
+/// Builds the rate-limiting middleware layer, or `None` when
+/// `rate_limiter_refresh_per_second` or `rate_limiter_burst_size` is `0`, which
+/// switches rate limiting off.
 pub fn rate_limiter_layer<S, ReqBody>(
     config: &Config,
-) -> impl Layer<
-    S,
-    Service: Service<
-        Request<ReqBody>,
-        Response = Response,
-        Error = Infallible,
-        Future: Send + 'static,
+) -> Option<
+    impl Layer<
+        S,
+        Service: Service<
+            Request<ReqBody>,
+            Response = Response,
+            Error = Infallible,
+            Future: Send + 'static,
+        > + Clone
+                     + Send
+                     + Sync
+                     + 'static,
     > + Clone
-                 + Send
-                 + Sync
-                 + 'static,
-> + Clone
-+ Send
-+ Sync
-+ 'static
+    + Send
+    + Sync
+    + 'static,
+>
 where
     S: Service<Request<ReqBody>, Response = Response, Error = Infallible>
         + Clone
@@ -34,15 +38,22 @@ where
         + 'static,
     S::Future: Send + 'static,
 {
-    let governor_config = GovernorConfigBuilder::default()
+    let Some(governor_config) = GovernorConfigBuilder::default()
         .per_second(config.api.rate_limiter_refresh_per_second)
         .burst_size(config.api.rate_limiter_burst_size)
         // Advertise the rate-limit budget on every response via x-ratelimit-* headers
         .use_headers()
         .finish()
-        .expect("rate limiter configuration must be valid");
+    else {
+        tracing::warn!(
+            "Rate limiting is off: rate_limiter_refresh_per_second={} rate_limiter_burst_size={}",
+            config.api.rate_limiter_refresh_per_second,
+            config.api.rate_limiter_burst_size
+        );
+        return None;
+    };
 
-    GovernorLayer::new(governor_config).error_handler(rate_limit_error_response)
+    Some(GovernorLayer::new(governor_config).error_handler(rate_limit_error_response))
 }
 
 /// Converts a rate-limiter rejection into the standard API response while keeping

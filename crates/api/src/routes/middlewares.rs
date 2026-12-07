@@ -68,7 +68,7 @@ where
         // `axum::response::Response`, which the compression layers above rewrap.
         // It still rejects abusive callers before the router picks a handler, and
         // its 429 travels back out through the CORS and tracing layers.
-        .layer(rate_limiter_layer(config));
+        .option_layer(rate_limiter_layer(config));
 
     routes.layer(middleware)
 }
@@ -111,3 +111,4 @@ fn cors_layer(config: &Config) -> CorsLayer {
 
     cors
 }
+test_utils::tests_file!("_tests/test_middlewares.rs");
