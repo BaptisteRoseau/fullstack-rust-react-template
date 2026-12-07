@@ -8,11 +8,24 @@
     - [ ] Simplify README -> into a Skill for what needs to become skill documentation
 
 - [ ] Better way to store documentation & plans
-- [ ] Reviewer / Implementer agents
+
+- [ ] Import-linter
+    - [ ] Cargo deny
+    - [ ] Similar well-known tool for typescript ?
+
+- [ ] Agents:
+    - [ ] Manager
+    - [ ] Developper
+    - [ ] Product Manager
+    - [ ] Technical Reviewer
+    - [ ] Product Reviewer
+
+- [ ] Rename `crates` into `backend`
+- [ ] Remove cspell/typos
 
 - [x] Make openapi2skill write markdownlint-passing files
+- [x] Payment trait
 - [ ] Management commands binary
-- [ ] Payment trait
 
 ## Infra
 
