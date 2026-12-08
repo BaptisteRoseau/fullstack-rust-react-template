@@ -82,7 +82,7 @@ pub(crate) async fn register(
 )]
 pub(crate) async fn callback(
     State(authenticator): State<Arc<dyn Authenticator>>,
-    State(database): State<Arc<dyn database::Database>>,
+    State(database): State<Arc<dyn database::DatabasePool>>,
     State(config): State<Arc<Config>>,
     jar: CookieJar,
     Query(params): Query<GetCallbackParams>,
@@ -166,7 +166,7 @@ pub(crate) async fn logout(
 )]
 pub(crate) async fn me(
     user: UserToken,
-    State(database): State<Arc<dyn database::Database>>,
+    State(database): State<Arc<dyn database::DatabasePool>>,
 ) -> Result<Json<UserProfile>, ApiError> {
     let caller = user.caller();
     let profile = app_core::user::read_profile(&database, caller, caller.id)
@@ -192,7 +192,7 @@ pub(crate) async fn me(
 )]
 pub(crate) async fn update_me(
     user: UserToken,
-    State(database): State<Arc<dyn database::Database>>,
+    State(database): State<Arc<dyn database::DatabasePool>>,
     Json(body): Json<PatchMeRequest>,
 ) -> Result<Json<UserProfile>, ApiError> {
     let caller = user.caller();
@@ -215,7 +215,7 @@ pub(crate) async fn update_me(
 /// Creates or syncs the local user row from Keycloak's userinfo claims.
 async fn register_user(
     info: &UserInfo,
-    database: &Arc<dyn database::Database>,
+    database: &Arc<dyn database::DatabasePool>,
 ) -> Result<(), ApiError> {
     app_core::user::register(
         database,

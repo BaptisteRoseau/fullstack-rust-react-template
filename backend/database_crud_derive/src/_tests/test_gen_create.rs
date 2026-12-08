@@ -26,7 +26,10 @@ fn test_create_sql_basic() {
     let s = tokens_str(&output);
     assert!(s.contains("INSERT INTO users (name, email) VALUES ($1, $2) RETURNING *"));
     assert!(s.contains("pub async fn create"));
-    assert!(s.contains("CrudExecutor"));
+    assert!(
+        s.contains("CrudWriteExecutor"),
+        "create must take a write executor, got {s}"
+    );
 }
 
 #[test]

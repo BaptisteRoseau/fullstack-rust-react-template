@@ -14,8 +14,8 @@ use authenticator::backends::Keycloak;
 use cache::Cache;
 use cache::backends::hash_map::HashMapCache;
 use config::Config;
-use database::Database;
-use database::testing::MockDatabase;
+use database::DatabasePool;
+use database::testing::MockPool;
 use test_trait::{Runtime, TestSuite, Trial};
 
 #[path = "../trait_tests/mod.rs"]
@@ -190,7 +190,7 @@ impl KeycloakFixture {
         client_secret: &str,
     ) -> Keycloak {
         let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
-        let database: Arc<dyn Database> = Arc::new(MockDatabase::default());
+        let database: Arc<dyn DatabasePool> = Arc::new(MockPool::default());
 
         Keycloak::try_new(
             &self.config(realm, client_id, client_secret),

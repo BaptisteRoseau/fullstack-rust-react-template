@@ -55,6 +55,9 @@ Never edit it by hand; put hand-written types in `src/models.rs` instead.
 ./scripts/build_database_rust_models.sh
 ```
 
+A query for the new table goes in the `*Read` entity trait only if it never writes, otherwise in
+the `*Write` one. Follow the rules in [database/README.md](../../../backend/database/README.md#rules).
+
 ## Checklist
 
 ```bash

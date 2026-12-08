@@ -5,20 +5,20 @@ use authenticator::backends::Keycloak;
 use authenticator::{Authenticator, Caller};
 use cache::Cache;
 use cache::backends::hash_map::HashMapCache;
-use database::Database;
-use database::testing::MockDatabase;
+use database::DatabasePool;
+use database::testing::MockPool;
 use uuid::Uuid;
 
 /// The mock, to inspect afterwards, and the same database as `app_core` takes it.
-fn databases() -> (Arc<MockDatabase>, Arc<dyn Database>) {
-    let mock = Arc::new(MockDatabase::default());
-    let db: Arc<dyn Database> = mock.clone();
+fn databases() -> (Arc<MockPool>, Arc<dyn DatabasePool>) {
+    let mock = Arc::new(MockPool::default());
+    let db: Arc<dyn DatabasePool> = mock.clone();
     (mock, db)
 }
 
 /// The real Keycloak backend over the same database, built offline: only API keys are used.
 async fn authenticator(
-    db: &Arc<dyn Database>,
+    db: &Arc<dyn DatabasePool>,
 ) -> (Arc<dyn Cache>, Arc<dyn Authenticator>) {
     let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
     let mut config = config::testing::test_config();
@@ -39,7 +39,7 @@ fn caller(id: Uuid) -> Caller {
     }
 }
 
-async fn registered_user(db: &Arc<dyn Database>) -> Uuid {
+async fn registered_user(db: &Arc<dyn DatabasePool>) -> Uuid {
     let id = Uuid::new_v4();
     app_core::user::register(
         db,
@@ -100,7 +100,7 @@ async fn test_update_profile_refuses_other_users() {
         matches!(result, Err(AppCoreError::NotFound(_))),
         "another user's profile must not be changed, got {result:?}"
     );
-    let first_name = &mock.users.lock().unwrap()[&owner].first_name;
+    let first_name = &mock.tables().users[&owner].first_name;
     assert_eq!(first_name, "John", "the profile changed to {first_name}");
 }
 
@@ -174,10 +174,7 @@ async fn test_delete_api_key_refuses_other_users() {
         "another user's key must not be deleted, got {result:?}"
     );
     assert!(
-        mock.api_keys_by_id
-            .lock()
-            .unwrap()
-            .contains_key(&created.id),
+        mock.tables().api_keys_by_id.contains_key(&created.id),
         "the key {} was deleted by a stranger",
         created.id
     );
@@ -202,11 +199,7 @@ async fn test_delete_api_key_allows_the_owner() {
         "the owner must delete their own key, got {result:?}"
     );
     assert!(
-        !mock
-            .api_keys_by_id
-            .lock()
-            .unwrap()
-            .contains_key(&created.id),
+        !mock.tables().api_keys_by_id.contains_key(&created.id),
         "the key {} is still stored",
         created.id
     );
@@ -254,7 +247,7 @@ async fn test_deleting_an_api_key_keeps_other_cache_entries() {
         .validate(&kept_raw_key)
         .await
         .expect("a fresh key validates, and its validation is now cached");
-    let kept_hash = mock.api_keys_by_id.lock().unwrap()[&kept.id].hash.clone();
+    let kept_hash = mock.tables().api_keys_by_id[&kept.id].hash.clone();
 
     app_core::api_key::delete_api_key(&db, &authenticator, &owner, deleted.id)
         .await

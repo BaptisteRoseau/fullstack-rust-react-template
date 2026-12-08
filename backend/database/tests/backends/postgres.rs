@@ -1,8 +1,11 @@
-//! Runs the `Database` trait suite against the `Postgres` backend.
+//! Runs the database trait suite against the `Postgres` backend, plus the checks
+//! only Postgres can make.
 
 use std::sync::Arc;
 
 use database::backends::Postgres;
+use database::crud::{CrudError, CrudReadExecutor, CrudValue};
+use database::models::User;
 use sqlx::PgPool;
 use test_trait::{Runtime, TestSuite, Trial};
 use testcontainers::{ContainerAsync, ImageExt, runners::AsyncRunner};
@@ -24,10 +27,16 @@ impl TestSuite for PostgresFixture {
     }
 
     fn trials(self: Arc<Self>, rt: Arc<Runtime>) -> Vec<Trial> {
-        trait_tests::suite::trials(rt, move || {
+        let fixture = Arc::clone(&self);
+        let runtime = Arc::clone(&rt);
+        let mut trials = trait_tests::suite::trials(rt, move || {
             let fixture = self.clone();
             async move { fixture.make_postgres().await }
-        })
+        });
+        trials.push(Trial::test("read_transaction_refuses_writes", move || {
+            runtime.block_on(fixture.read_transaction_refuses_writes())
+        }));
+        trials
     }
 }
 
@@ -57,12 +66,50 @@ impl PostgresFixture {
         }
     }
 
+    /// A write sent through a `read()` transaction, here as raw SQL through the
+    /// CRUD read executor, is refused by Postgres with `read_only_sql_transaction`.
+    async fn read_transaction_refuses_writes(&self) -> Result<(), test_trait::Failed> {
+        let postgres = self.make_postgres().await;
+        let tx = postgres
+            .begin_read()
+            .await
+            .expect("opening a read transaction");
+        let id = uuid::Uuid::new_v4();
+        let result = tx
+            .crud_fetch_one::<User>(
+                "INSERT INTO users (id, username, first_name, last_name, email) \
+                 VALUES ($1, $2, $3, $4, $5) RETURNING *",
+                vec![
+                    CrudValue::Uuid(id),
+                    CrudValue::String(format!("readonly-{id}")),
+                    CrudValue::String("Read".into()),
+                    CrudValue::String("Only".into()),
+                    CrudValue::String(format!("readonly-{id}@example.com")),
+                ],
+            )
+            .await;
+
+        let code = match &result {
+            Err(CrudError::Sqlx(sqlx::Error::Database(error))) => error.code(),
+            _ => None,
+        };
+        assert_eq!(
+            code.as_deref(),
+            Some(READ_ONLY_SQL_TRANSACTION),
+            "a write inside read() must be refused, got {result:?}"
+        );
+        Ok(())
+    }
+
     async fn make_postgres(&self) -> Postgres {
         Postgres::try_from_url(&self.connection_string)
             .await
             .expect("failed to create Postgres client")
     }
 }
+
+/// The SQLSTATE Postgres answers to a write inside a `READ ONLY` transaction.
+const READ_ONLY_SQL_TRANSACTION: &str = "25006";
 
 const UUIDV7_INIT_SQL: &str = r#"
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

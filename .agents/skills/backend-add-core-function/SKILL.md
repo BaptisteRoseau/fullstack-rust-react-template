@@ -47,7 +47,7 @@ struct under [src/models](../../../backend/app_core/src/models) and re-export it
   `impl From<UserUpdate> for database::models::UserPatch`. See
   [models/user_update.rs](../../../backend/app_core/src/models/user_update.rs).
 - Never call `build_patch` or a patch's `execute`: they are private to `database`. Fill the
-  `<Struct>Patch` fields and pass the patch to the `Database` trait.
+  `<Struct>Patch` fields and pass the patch to a `WriteTransaction`.
 - Never write the conversion to an `api` or `mcp` model here. The upper layer writes
   `From<app_core::models::X>` in its own `models.rs`: an inner layer never knows the outer one.
 
@@ -58,23 +58,31 @@ Copy the shape of `get_api_key` in [api_key.rs](../../../backend/app_core/src/ap
 ```rust
 /// Reads one key. A key the caller does not own answers `NotFound`.
 pub async fn get_api_key(
-    db: &Arc<dyn Database>,
+    db: &Arc<dyn DatabasePool>,
     caller: &Caller,
     id: Uuid,
 ) -> Result<ApiKey, AppCoreError> {
-    let db_key = db
-        .read_api_key_by_id(id)
-        .await
-        .map_err(|error| AppCoreError::from_database(*error))?;
-    ensure_owner(caller, db_key.owner, id)?;
-    ApiKey::try_from(db_key)
+    let tx = db.read().await?;
+    let (api_key, _hash) = read_owned_key(&*tx, caller, id).await?;
+    tx.commit().await?;
+    Ok(api_key)
 }
 ```
 
-- Take each service as `&Arc<dyn Trait>`, never an owned `Arc`, never a concrete backend such
-  as `Postgres`, and never wrapped in a lock: every service method takes `&self`.
+- Take the database as `&Arc<dyn DatabasePool>`, and every other service as `&Arc<dyn Trait>`:
+  never an owned `Arc`, never a concrete backend such as `Postgres`, never wrapped in a lock.
+- Open one transaction per call: `read()` unless the function writes, `write()` when it does.
+  End it with `commit()` on success. An early `?` is fine, the dropped transaction rolls back;
+  never commit after a failed step.
+- Put shared steps in a private helper taking `&dyn DatabaseReadOnly` or `&dyn DatabaseReadWrite`
+  (`read_owned_key`). Never call another public function: it would open a second transaction.
+- Call no other service (Keycloak, cache, storage) while the transaction is open. Commit first,
+  as `delete_api_key` does before `forget_api_key`.
 - Return `Result<_, AppCoreError>`, never `Box<AppCoreError>`. Map a database error with
   `AppCoreError::from_database(*error)` so a missing row stays `NotFound`.
+
+Read the transaction rules in [database/README.md](../../../backend/database/README.md#rules)
+before writing a function that writes.
 
 ## 4. Check access in the function
 
@@ -94,7 +102,8 @@ Never leave the check to the handler or the tool: the other entry point would sk
 ## 5. Test it
 
 Write the tests under [backend/app_core/tests](../../../backend/app_core/tests), through the public
-functions, on the in-memory `MockDatabase` from `database::testing`.
+functions, on the in-memory `MockPool` from `database::testing`; read what a test left behind
+with `pool.tables()`.
 [tests/access.rs](../../../backend/app_core/tests/access.rs) holds the access checks: add an
 "allows the owner" and a "hides other users" test for each new function taking a caller. Other
 behaviour goes in a file named after the module, such as
@@ -116,4 +125,5 @@ cargo test -p app_core --all-features
 ```
 
 - [ ] Every function acting for someone takes `&Caller` and refuses with `NotFound`.
+- [ ] Each public function opens one transaction and ends it before any other service call.
 - [ ] Each new model converts from the database row, and the protocol layers convert from it.

@@ -42,11 +42,11 @@ pub fn generate(model: &ModelInfo) -> TokenStream {
 
     quote! {
         pub async fn create(
-            db: &impl crate::crud::CrudExecutor,
+            db: &impl crate::crud::CrudWriteExecutor,
             #(#params),*
         ) -> Result<#struct_ident, crate::crud::CrudError> {
             let args = vec![#(#args),*];
-            db.crud_fetch_one::<#struct_ident>(#sql, args).await
+            db.crud_write_one::<#struct_ident>(#sql, args).await
         }
     }
 }

@@ -3,13 +3,16 @@
 ```txt
 tests
 ├── backends
-│   ├── postgres.rs   # the Postgres testcontainer fixture, and the `postgres` binary
-│   └── mock.rs       # `database::testing::MockDatabase`, held to the same contract
-└── trait_tests.rs    # the `#[test_trait_suite]` module for the Database trait
+│   ├── postgres.rs   # the Postgres testcontainer fixture, the `postgres` binary, and the
+│   │                 # Postgres-only check that `read()` refuses a write
+│   └── mock.rs       # `database::testing::MockPool`, held to the same contract
+└── trait_tests.rs    # the `#[test_trait_suite]` module for `DatabasePool` and its transactions
 ```
 
-The suite's subject is `&impl Database`. Each trial still gets its own instance through
-`trials`, so a test never sees the rows of another.
+The suite's subject is `&impl DatabasePool`. Each test opens its own transactions and ends them
+with `commit()` or `rollback()`, and a read method is always tested inside `read()`. The suite
+also checks the transactions themselves: commit persists, rollback and drop discard, and two
+open write transactions do not see each other's writes.
 
 ## The Postgres fixture
 
@@ -20,7 +23,7 @@ the migrations run unmodified.
 
 ## The double
 
-`MockDatabase` is what downstream crates' unit tests run on, so it has to satisfy the
+`MockPool` is what downstream crates' unit tests run on, so it has to satisfy the
 same contract as `Postgres`. It is feature-gated (`test-utils`), and an integration test
 links this crate the way a consumer does, so its binary carries
 `required-features = ["test-utils"]` — a bare `cargo test -p database` silently skips it.

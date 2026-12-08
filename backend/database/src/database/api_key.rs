@@ -4,18 +4,11 @@ use crate::error::DatabaseError;
 use async_trait::async_trait;
 use uuid::Uuid;
 
-/// Defines the Database trait interface.
+/// The API key queries that never write.
 #[async_trait]
-pub trait DatabaseApiKey: Send + Sync {
-    async fn create_api_key(
-        &self,
-        owner: Uuid,
-        name: String,
-        hash: String,
-        permissions: serde_json::Value,
-    ) -> Result<ApiKey, Box<DatabaseError>>;
-
+pub trait DatabaseApiKeyRead: Send + Sync {
     async fn read_api_key_by_id(&self, id: Uuid) -> Result<ApiKey, Box<DatabaseError>>;
+
     async fn read_api_key_by_hash(
         &self,
         hash: &str,
@@ -27,6 +20,19 @@ pub trait DatabaseApiKey: Send + Sync {
         &self,
         owner: Uuid,
     ) -> Result<Vec<ApiKey>, Box<DatabaseError>>;
+}
+
+/// The API key queries that write.
+#[async_trait]
+pub trait DatabaseApiKeyWrite: Send + Sync {
+    /// Answers [`DatabaseError::HashCollision`] when another key has the same hash.
+    async fn create_api_key(
+        &self,
+        owner: Uuid,
+        name: String,
+        hash: String,
+        permissions: serde_json::Value,
+    ) -> Result<ApiKey, Box<DatabaseError>>;
 
     async fn delete_api_key(&self, id: Uuid) -> Result<bool, Box<DatabaseError>>;
 }

@@ -19,7 +19,7 @@ The constants in `trait_tests/mod.rs` are the suites' side of the contract — a
 provisions a provider matching them, and the suites run against it unchanged.
 
 The fixture builds each authenticator over a working `HashMapCache` — the login flow
-round-trips its PKCE verifier and CSRF state through the cache — and a `MockDatabase`,
+round-trips its PKCE verifier and CSRF state through the cache — and a `MockPool`,
 which only has to report "not found" for the API-key path.
 
 Both suites share their authenticator through the generated `trials_shared`: building

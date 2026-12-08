@@ -81,7 +81,7 @@ What happens, in order, and where the code is.
    calls `app_core`, and returns a typed response. It contains no business logic. See
    [endpoints/README.md](../backend/api/src/endpoints/README.md).
 7. **`app_core` applies the rules**, using the traits it was given through `AppState`:
-   `Database`, `Cache`, `Storage`, `Authenticator`.
+   `DatabasePool`, `Cache`, `Storage`, `Authenticator`.
 8. **The response travels back out** through the same middlewares in reverse, so it is compressed,
    logged and given its request id.
 9. **Errors become HTTP.** [`error/response.rs`](../backend/api/src/error/response.rs) maps each error

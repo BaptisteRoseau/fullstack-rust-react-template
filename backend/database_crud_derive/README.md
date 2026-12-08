@@ -5,25 +5,28 @@ A proc-macro crate. It exposes one derive, `#[derive(Crud)]`, used by
 hand-writing them.
 
 Only [database](../database) depends on this crate. The generated code calls
-`crate::crud::{CrudExecutor, CrudValue, CrudError}`, so it only compiles inside a crate
-that defines that module — currently only `database` does.
+`crate::crud::{CrudReadExecutor, CrudWriteExecutor, CrudValue, CrudError}`, so it only compiles
+inside a crate that defines that module — currently only `database` does.
 
 ## What it generates
 
 For a struct with an `id` field (required) plus any number of other fields:
 
-- `create(db, <user fields>)` — inserts a row, returns the struct.
-- `read_by_<field>` — one per field. `read_by_id` returns a single row; every other
+- `create(db, <user fields>)` — inserts a row, returns the struct. Takes a
+  `CrudWriteExecutor`.
+- `read_by_<field>` — one per field, taking a `CrudReadExecutor`. `read_by_id` returns a single row; every other
   `read_by_<field>` returns a `Vec`.
-- `delete(db, id)` — deletes by id, returns the affected row count.
+- `delete(db, id)` — deletes by id, returns the affected row count. Takes a
+  `CrudWriteExecutor`.
 - `<Struct>Patch` — a companion struct with every user field wrapped in `Option`
   (`Option<Option<T>>` for a field that is itself an `Option<T>`, to distinguish "leave
   alone" from "set to null"), plus `set_<field>` builder methods and a `patch` method on
   the original struct.
 
 `build_patch`, `patch` and the patch's `execute` are `pub(crate)`: only `database` builds and
-runs an update query. Other crates fill the public fields of `<Struct>Patch` and hand it to the
-`Database` trait, which goes through its backend and so through `app_core`'s access checks.
+runs an update query, and `execute` takes a `CrudWriteExecutor`. Other crates fill the public
+fields of `<Struct>Patch` and hand it to a `WriteTransaction`, opened by `app_core` after its
+access checks.
 
 `id`, `created_at` and `updated_at` are treated as automatic: never part of the generated
 `create` parameters or the patch struct.

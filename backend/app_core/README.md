@@ -4,8 +4,14 @@ The business logic layer. This is the only crate allowed to hold domain rules: g
 data, what is the right thing to do.
 
 See [backend/README.md](../README.md) for the layer rule: `app_core` may use `database`,
-but never `api`. Its functions take `&Arc<dyn Database>`, never a concrete backend, so `api`
+but never `api`. Its functions take `&Arc<dyn DatabasePool>`, never a concrete backend, so `api`
 handlers can call them without knowing which backend is live.
+
+Each public function opens one transaction, `read()` or `write()`, and ends it with `commit()`
+or `rollback()`. A private helper takes the open transaction as `&dyn DatabaseReadOnly` or
+`&dyn DatabaseReadWrite` and never opens one. No external call (Keycloak, cache, storage) runs
+while a transaction is open: `delete_api_key` commits before it asks the `Authenticator` to
+forget the key. The full list of rules is in [database/README.md](../database/README.md#rules).
 
 Services are shared as `Arc<dyn Trait>` with `&self` methods, so no function locks one. See
 the service crate layout in [backend/README.md](../README.md).

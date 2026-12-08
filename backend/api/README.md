@@ -11,7 +11,7 @@ directly by handlers.
 
 - `AppState` ([app_state.rs](src/app_state.rs)) — the `Clone` struct injected into every
   handler via Axum's `State` extractor. Holds `Arc<dyn Trait>` for each service
-  (`Database`, `Storage`, `Cache`, `Authenticator`) plus `Arc<Config>`, so a handler never
+  (`DatabasePool`, `Storage`, `Cache`, `Authenticator`) plus `Arc<Config>`, so a handler never
   knows which backend is behind the trait.
 - `routes::public_routes` — builds the full `Router`, mounted at `/api`, with Swagger UI
   (only when `config.swagger` is set) and the production middleware stack applied.

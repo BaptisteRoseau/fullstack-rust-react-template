@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use cache::Cache;
-use database::Database;
+use database::DatabasePool;
+use database::models::ApiKey;
 use sha2::{Digest, Sha256};
 
 use crate::error::AuthenticatorError;
@@ -12,11 +13,11 @@ use crate::models::Caller;
 
 pub(super) struct ApiKeyValidator {
     cache: Arc<dyn Cache>,
-    database: Arc<dyn Database>,
+    database: Arc<dyn DatabasePool>,
 }
 
 impl ApiKeyValidator {
-    pub(super) fn new(cache: Arc<dyn Cache>, database: Arc<dyn Database>) -> Self {
+    pub(super) fn new(cache: Arc<dyn Cache>, database: Arc<dyn DatabasePool>) -> Self {
         Self { cache, database }
     }
 
@@ -30,11 +31,7 @@ impl ApiKeyValidator {
             return Ok(caller);
         }
 
-        let api_key = self
-            .database
-            .read_api_key_by_hash(&hashed)
-            .await
-            .map_err(|_| AuthenticatorError::AuthenticationFailure)?;
+        let api_key = self.read_api_key(&hashed).await?;
 
         let caller = Caller {
             id: api_key.owner,
@@ -44,6 +41,26 @@ impl ApiKeyValidator {
         self.set_cache(&caller, hashed.as_str()).await;
 
         Ok(caller)
+    }
+
+    /// Reads the key in a read transaction of its own, ended before any cache call.
+    async fn read_api_key(
+        &self,
+        hashed: &str,
+    ) -> Result<ApiKey, Box<AuthenticatorError>> {
+        let tx = self
+            .database
+            .read()
+            .await
+            .map_err(|_| AuthenticatorError::AuthenticationFailure)?;
+        let api_key = tx
+            .read_api_key_by_hash(hashed)
+            .await
+            .map_err(|_| AuthenticatorError::AuthenticationFailure)?;
+        tx.commit()
+            .await
+            .map_err(|_| AuthenticatorError::AuthenticationFailure)?;
+        Ok(api_key)
     }
 
     /// Removes the cache entry of one key, leaving every other entry in place.

@@ -2,18 +2,18 @@ use std::sync::Arc;
 
 use app_core::error::AppCoreError;
 use app_core::models::UserUpdate;
-use database::Database;
-use database::testing::MockDatabase;
+use database::DatabasePool;
+use database::testing::MockPool;
 use uuid::Uuid;
 
 /// The mock, to inspect afterwards, and the same database as `app_core` takes it.
-fn databases() -> (Arc<MockDatabase>, Arc<dyn Database>) {
-    let mock = Arc::new(MockDatabase::default());
-    let db: Arc<dyn Database> = mock.clone();
+fn databases() -> (Arc<MockPool>, Arc<dyn DatabasePool>) {
+    let mock = Arc::new(MockPool::default());
+    let db: Arc<dyn DatabasePool> = mock.clone();
     (mock, db)
 }
 
-async fn registered_user(db: &Arc<dyn Database>) -> Uuid {
+async fn registered_user(db: &Arc<dyn DatabasePool>) -> Uuid {
     let id = Uuid::new_v4();
     app_core::user::register(
         db,
@@ -52,7 +52,7 @@ async fn test_get_user_answers_not_found_for_a_missing_user() {
         matches!(user, Err(AppCoreError::NotFound(_))),
         "a missing user must answer NotFound, got {user:?}"
     );
-    let count = mock.users.lock().unwrap().len();
+    let count = mock.tables().users.len();
     assert_eq!(count, 0, "reading must not create a user, found {count}");
 }
 
@@ -72,7 +72,7 @@ async fn test_update_user_changes_the_patched_fields() {
         matches!(user, Ok(ref user) if user.first_name == "Jane" && user.last_name == "Doe"),
         "only the first name must change, got {user:?}"
     );
-    let first_name = mock.users.lock().unwrap()[&id].first_name.clone();
+    let first_name = mock.tables().users[&id].first_name.clone();
     assert_eq!(first_name, "Jane", "the stored first name is {first_name}");
 }
 
@@ -92,7 +92,7 @@ async fn test_update_user_answers_not_found_for_a_missing_user() {
         matches!(user, Err(AppCoreError::NotFound(_))),
         "a missing user must answer NotFound, got {user:?}"
     );
-    let count = mock.users.lock().unwrap().len();
+    let count = mock.tables().users.len();
     assert_eq!(count, 0, "updating must not create a user, found {count}");
 }
 
@@ -107,7 +107,7 @@ async fn test_delete_user_removes_the_row() {
         result.is_ok(),
         "deleting user {id} must succeed, got {result:?}"
     );
-    let still_there = mock.users.lock().unwrap().contains_key(&id);
+    let still_there = mock.tables().users.contains_key(&id);
     assert!(!still_there, "user {id} is still stored after the delete");
 }
 

@@ -1,14 +1,13 @@
 use super::*;
 use cache::backends::hash_map::HashMapCache;
 use database::models::ApiKey;
-use database::testing::MockDatabase;
+use database::testing::{MockPool, MockTables};
 use std::collections::HashMap;
-use std::sync::Mutex;
 use uuid::Uuid;
 
 fn make_validator(
     cache: Arc<dyn Cache>,
-    database: Arc<dyn Database>,
+    database: Arc<dyn DatabasePool>,
 ) -> ApiKeyValidator {
     ApiKeyValidator::new(cache, database)
 }
@@ -44,8 +43,8 @@ fn hex_sha256_matches_known_vectors() {
 #[tokio::test]
 async fn set_cache_then_try_get_cache_round_trips() {
     let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
-    let database: Arc<dyn Database> =
-        Arc::new(MockDatabase::default());
+    let database: Arc<dyn DatabasePool> =
+        Arc::new(MockPool::default());
     let validator = make_validator(cache, database);
 
     let hashed = hex_sha256("my-secret-token");
@@ -80,8 +79,8 @@ async fn set_cache_then_try_get_cache_round_trips() {
 #[tokio::test]
 async fn try_get_cache_returns_none_on_miss() {
     let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
-    let database: Arc<dyn Database> =
-        Arc::new(MockDatabase::default());
+    let database: Arc<dyn DatabasePool> =
+        Arc::new(MockPool::default());
     let validator = make_validator(cache, database);
 
     assert!(
@@ -100,10 +99,10 @@ async fn validate_api_key_reads_from_database_and_caches() {
     api_keys_by_hash.insert(hashed.clone(), make_api_key(&hashed, owner));
 
     let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
-    let database: Arc<dyn Database> = Arc::new(MockDatabase {
-        api_keys_by_hash: Mutex::new(api_keys_by_hash),
+    let database: Arc<dyn DatabasePool> = Arc::new(MockPool::new(MockTables {
+        api_keys_by_hash,
         ..Default::default()
-    });
+    }));
     let validator = make_validator(cache, database);
 
     let caller = validator
@@ -140,8 +139,8 @@ async fn validate_api_key_uses_cache_before_database() {
 
     let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
     // Empty database: a cache miss would surface as AuthenticationFailure.
-    let database: Arc<dyn Database> =
-        Arc::new(MockDatabase::default());
+    let database: Arc<dyn DatabasePool> =
+        Arc::new(MockPool::default());
     let validator = make_validator(cache, database);
 
     validator
@@ -168,8 +167,8 @@ async fn validate_api_key_uses_cache_before_database() {
 #[tokio::test]
 async fn validate_api_key_fails_when_unknown() {
     let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
-    let database: Arc<dyn Database> =
-        Arc::new(MockDatabase::default());
+    let database: Arc<dyn DatabasePool> =
+        Arc::new(MockPool::default());
     let validator = make_validator(cache, database);
 
     let result = validator.validate("does-not-exist").await;
@@ -186,8 +185,8 @@ async fn validate_api_key_fails_when_unknown() {
 #[tokio::test]
 async fn forget_drops_only_the_given_entry() {
     let cache: Arc<dyn Cache> = Arc::new(HashMapCache::default());
-    let database: Arc<dyn Database> =
-        Arc::new(MockDatabase::default());
+    let database: Arc<dyn DatabasePool> =
+        Arc::new(MockPool::default());
     let validator = make_validator(cache, database);
     let forgotten = hex_sha256("forgotten-key");
     let kept = hex_sha256("kept-key");

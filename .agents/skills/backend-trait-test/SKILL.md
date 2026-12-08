@@ -36,7 +36,7 @@ Read the closest existing example before writing a new one. [`backend/cache/test
 | Crate | Trait | Backends | Notable for |
 | --- | --- | --- | --- |
 | [`cache`](../../../backend/cache/tests) | `Cache` | [`redis.rs`](../../../backend/cache/tests/backends/redis.rs), [`hash_map.rs`](../../../backend/cache/tests/backends/hash_map.rs) | Start here. Two binaries, one containerless, both on [`trait_tests.rs`](../../../backend/cache/tests/trait_tests.rs) |
-| [`database`](../../../backend/database/tests) | `Database` | [`postgres.rs`](../../../backend/database/tests/backends/postgres.rs), [`mock.rs`](../../../backend/database/tests/backends/mock.rs) | migrations in `start()`; feature-gated double with interior mutability |
+| [`database`](../../../backend/database/tests) | `DatabasePool` | [`postgres.rs`](../../../backend/database/tests/backends/postgres.rs), [`mock.rs`](../../../backend/database/tests/backends/mock.rs) | migrations in `start()`; transactions under test; a Postgres-only extra trial; feature-gated double |
 | [`storage`](../../../backend/storage/tests) | `Storage` | [`s3.rs`](../../../backend/storage/tests/backends/s3.rs) | `GenericImage`, post-start provisioning, an asset copied into the container |
 | [`authenticator`](../../../backend/authenticator/tests) | `Authenticator` | [`keycloak.rs`](../../../backend/authenticator/tests/backends/keycloak.rs) | [Two suite modules](../../../backend/authenticator/tests/trait_tests), `trials_shared`, [`ProviderAgent`](../../../backend/authenticator/tests/trait_tests/provider.rs) context |
 
@@ -107,6 +107,7 @@ A tree of `tests/`, then only what the code cannot say: which fixture exists, wh
 | Keep suite-facing constants in `trait_tests*` | Define them in a backend file and have the suite reach in |
 | `include_str!` assets from this crate's own `tests/assets/` | Reach into `infrastructure/` or a sibling crate |
 | Use `trials_shared` only when every subject is `&impl` and building is expensive | Use it with a `&mut` or owned subject — it is not generated |
+| In the `database` suite, run a read method inside `db.read()` and end every transaction | Test a read method only inside `write()`: a write it hides goes unseen. See [database/README.md](../../../backend/database/README.md#rules) |
 
 Keep a backend file free of comments beyond its `//!` line. Every one of these files has the same
 shape, so prose about it is noise. Facts the code cannot carry — a pinned image tag, a load-bearing

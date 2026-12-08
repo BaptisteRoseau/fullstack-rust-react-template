@@ -24,14 +24,14 @@ done < <(grep -rn 'database::models' --include='*.rs' backend/app_core/src backe
 echo "Query builders outside database:"
 while read -r hit; do
     [ -z "$hit" ] && continue
-    report "$hit builds a query; pass a <Struct>Patch to the Database trait instead"
+    report "$hit builds a query; pass a <Struct>Patch to a WriteTransaction instead"
 done < <(grep -rnE 'build_patch|\.patch\(\)|database::crud' --include='*.rs' \
     backend/app_core/src backend/api/src backend/mcp/src || true)
 
 echo "Concrete backends in app_core:"
 while read -r hit; do
     [ -z "$hit" ] && continue
-    report "$hit names a concrete backend; take &Arc<dyn Trait> instead"
+    report "$hit names a concrete backend; take &Arc<dyn DatabasePool> or &Arc<dyn Trait> instead"
 done < <(grep -rn '::backends::' --include='*.rs' backend/app_core/src || true)
 
 echo "Services wrapped in a lock:"

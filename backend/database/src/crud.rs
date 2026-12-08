@@ -12,7 +12,7 @@ pub enum CrudError {
 
 /// Type-erased query parameter value.
 ///
-/// Used by the Crud derive macro to pass parameters to the CrudExecutor
+/// Used by the Crud derive macro to pass parameters to the CRUD executors
 /// without coupling generated code to a specific database driver.
 #[derive(Debug, Clone)]
 pub enum CrudValue {
@@ -32,12 +32,12 @@ pub enum CrudValue {
     Json(serde_json::Value),
 }
 
-/// Abstraction for executing CRUD queries.
+/// Runs the queries of the CRUD helpers that only read.
 ///
-/// Implemented by database backends (e.g. Postgres) to decouple
-/// the generated CRUD methods from a specific connection pool type.
+/// Implemented by the read and the write transactions of a backend. The generated
+/// `read_by_*` functions take it, so they run inside either kind of transaction.
 #[async_trait]
-pub trait CrudExecutor: Send + Sync {
+pub trait CrudReadExecutor: Send + Sync {
     async fn crud_fetch_one<T>(
         &self,
         query: &str,
@@ -51,6 +51,22 @@ pub trait CrudExecutor: Send + Sync {
         query: &str,
         args: Vec<CrudValue>,
     ) -> Result<Vec<T>, CrudError>
+    where
+        T: for<'r> FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin;
+}
+
+/// Runs the queries of the CRUD helpers that write.
+///
+/// Implemented by the write transaction of a backend only. The generated `create`,
+/// `delete` and patch `execute` take it, so they cannot run in a read transaction.
+#[async_trait]
+pub trait CrudWriteExecutor: CrudReadExecutor {
+    /// Runs a writing statement that returns one row, such as `UPDATE … RETURNING *`.
+    async fn crud_write_one<T>(
+        &self,
+        query: &str,
+        args: Vec<CrudValue>,
+    ) -> Result<T, CrudError>
     where
         T: for<'r> FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin;
 

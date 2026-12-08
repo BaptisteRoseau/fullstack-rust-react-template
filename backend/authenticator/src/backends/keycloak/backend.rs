@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use cache::Cache;
 use config::Config;
-use database::Database;
+use database::DatabasePool;
 
 use crate::authenticator::Authenticator;
 use crate::error::AuthenticatorError;
@@ -26,7 +26,7 @@ impl Keycloak {
     pub async fn try_new(
         config: &Config,
         cache: Arc<dyn Cache>,
-        database: Arc<dyn Database>,
+        database: Arc<dyn DatabasePool>,
     ) -> Result<Self, Box<AuthenticatorError>> {
         let endpoints = Endpoints::from_issuer(&config.authenticator.issuer_url);
         let jwt =

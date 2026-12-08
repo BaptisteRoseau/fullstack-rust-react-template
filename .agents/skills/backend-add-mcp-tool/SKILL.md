@@ -90,8 +90,9 @@ The template shows one tool. Keep to its shape:
   `Result<CallToolResult, McpError>`, so the body can use `?`.
 - Build the answer with `structured(...)`, which fills both `structuredContent` and its text
   rendering.
-- Never wrap a service in a lock. Pass `&self.state.database`, an `Arc<dyn Database>`, to
-  `app_core`.
+- Never wrap a service in a lock, and never open a transaction in a tool. Pass
+  `&self.state.database`, an `Arc<dyn DatabasePool>`, to `app_core`, which opens and ends it.
+  See the rules in [database/README.md](../../../backend/database/README.md#rules).
 - Call `app_core::*` for all business logic.
 
 ```rust

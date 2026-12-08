@@ -15,7 +15,7 @@ pub fn generate(model: &ModelInfo) -> TokenStream {
 
     quote! {
         pub async fn delete(
-            db: &impl crate::crud::CrudExecutor,
+            db: &impl crate::crud::CrudWriteExecutor,
             id: #id_ty,
         ) -> Result<u64, crate::crud::CrudError> {
             db.crud_execute(#sql, vec![crate::crud::CrudValue::Uuid(id)]).await

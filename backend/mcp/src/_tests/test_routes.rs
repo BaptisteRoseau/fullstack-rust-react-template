@@ -1,7 +1,7 @@
 use super::*;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use database::testing::MockDatabase;
+use database::testing::MockPool;
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
@@ -23,7 +23,7 @@ fn test_mcp_config(path: &str) -> McpConfig {
 }
 
 fn test_router(path: &str) -> Router {
-    let state = McpState::new(Arc::new(MockDatabase::default()));
+    let state = McpState::new(Arc::new(MockPool::default()));
     mcp_routes::<()>(&test_mcp_config(path), state)
 }
 

@@ -24,7 +24,7 @@ pub fn generate(model: &ModelInfo) -> TokenStream {
                 // read_by_id returns a single result
                 quote! {
                     pub async fn #method_name(
-                        db: &impl crate::crud::CrudExecutor,
+                        db: &impl crate::crud::CrudReadExecutor,
                         #param_ident: #param_type,
                     ) -> Result<#struct_ident, crate::crud::CrudError> {
                         db.crud_fetch_one::<#struct_ident>(#sql, vec![#crud_value]).await
@@ -34,7 +34,7 @@ pub fn generate(model: &ModelInfo) -> TokenStream {
                 // Other read_by_X return Vec
                 quote! {
                     pub async fn #method_name(
-                        db: &impl crate::crud::CrudExecutor,
+                        db: &impl crate::crud::CrudReadExecutor,
                         #param_ident: #param_type,
                     ) -> Result<Vec<#struct_ident>, crate::crud::CrudError> {
                         db.crud_fetch_all::<#struct_ident>(#sql, vec![#crud_value]).await

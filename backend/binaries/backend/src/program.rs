@@ -25,7 +25,7 @@ pub(crate) async fn run(config: Config) -> Result<(), anyhow::Error> {
     =========================== */
 
     info!("Initializing Database...");
-    let database: Arc<dyn database::Database> =
+    let database: Arc<dyn database::DatabasePool> =
         Arc::new(Postgres::try_from(&config).await?);
     info!("Initialized Database");
 

@@ -4,7 +4,7 @@ Scaffolding for the crates that expose one trait and several backends implementi
 
 Those crates test the **trait's contract**, not a backend: the suite is written once and
 run against every implementation — `Redis` and `HashMapCache`, `Postgres` and
-`MockDatabase`. This crate is what turns such a suite into a `harness = false` test
+`MockPool`. This crate is what turns such a suite into a `harness = false` test
 binary, so that the only thing a backend has to supply is how its environment starts.
 
 It is the crate consumers depend on. The macros themselves live in
@@ -38,7 +38,7 @@ the step-by-step: the suite file, one file per backend, the `Cargo.toml` stanza 
 | Crate | Trait | Backends run against the suite |
 | --- | --- | --- |
 | `backend/cache` | `Cache` | `Redis`, `HashMapCache` |
-| `backend/database` | `Database` | `Postgres`, `MockDatabase` |
+| `backend/database` | `DatabasePool` | `Postgres`, `MockPool` |
 | `backend/storage` | `Storage` | `S3` (Garage) |
 | `backend/authenticator` | `Authenticator` | `Keycloak` — two suites, `trials_shared`, a context |
 

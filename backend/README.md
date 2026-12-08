@@ -22,7 +22,7 @@ the dependency runs `api → mcp` and never the other way.
 An inner layer never imports an outer one. This keeps each layer readable and testable on its own.
 
 The domain models live in `app_core::models`. They are the inputs and outputs of every `app_core`
-function, so `api` and `mcp` handle the `database` crate only through its `Database` trait, never
+function, so `api` and `mcp` handle the `database` crate only through its `DatabasePool` trait, never
 through its row types. A conversion between two layers' models is written in the **upper** layer:
 `app_core` models convert from `database` rows, `api` and `mcp` models convert from `app_core`
 models. The inner layer never knows the shape the outer one needs.
@@ -76,7 +76,7 @@ The trait is public and `Send + Sync`. It is the only thing `app_core` and `api`
 Every trait method takes `&self`, and the layers share a service as `Arc<dyn Trait>`, with no
 lock around it. A backend needing mutable state locks it inside the method, never across an
 `.await`: [HashMapCache](./cache/src/backends/hash_map.rs) and
-[MockDatabase](./database/src/testing.rs) do this. A backend built on a pool or a client (Postgres,
+[MockPool](./database/src/testing.rs) do this. A backend built on a pool or a client (Postgres,
 Redis, S3) needs no lock.
 [cache](./cache) is the smallest complete example.
 

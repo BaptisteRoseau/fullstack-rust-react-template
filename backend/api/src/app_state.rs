@@ -4,12 +4,12 @@ use authenticator::Authenticator;
 use axum::extract::FromRef;
 use cache::Cache;
 use config::Config;
-use database::Database;
+use database::DatabasePool;
 use storage::Storage;
 
 #[derive(Clone)]
 pub struct AppState {
-    pub database: Arc<dyn Database>,
+    pub database: Arc<dyn DatabasePool>,
     pub storage: Arc<dyn Storage>,
     pub cache: Arc<dyn Cache>,
     pub authenticator: Arc<dyn Authenticator>,
@@ -18,7 +18,7 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(
-        database: Arc<dyn Database>,
+        database: Arc<dyn DatabasePool>,
         storage: Arc<dyn Storage>,
         cache: Arc<dyn Cache>,
         authenticator: Arc<dyn Authenticator>,
@@ -40,7 +40,7 @@ impl FromRef<AppState> for Arc<dyn Storage> {
     }
 }
 
-impl FromRef<AppState> for Arc<dyn Database> {
+impl FromRef<AppState> for Arc<dyn DatabasePool> {
     fn from_ref(app_state: &AppState) -> Self {
         app_state.database.clone()
     }

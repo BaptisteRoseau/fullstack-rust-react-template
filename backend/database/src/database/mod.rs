@@ -1,8 +1,9 @@
 mod api_key;
 mod database;
+mod pool;
 mod user;
 
-pub(crate) use api_key::DatabaseApiKey;
-pub(crate) use user::DatabaseUser;
-
-pub use database::Database;
+pub use api_key::{DatabaseApiKeyRead, DatabaseApiKeyWrite};
+pub use database::{DatabaseReadOnly, DatabaseReadWrite};
+pub use pool::{DatabasePool, ReadTransaction, WriteTransaction};
+pub use user::{DatabaseUserRead, DatabaseUserWrite};

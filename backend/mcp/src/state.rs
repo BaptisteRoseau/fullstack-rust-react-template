@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use database::Database;
+use database::DatabasePool;
 
 /// Everything the MCP tools are allowed to reach, injected once at startup.
 ///
@@ -11,11 +11,11 @@ use database::Database;
 /// it.
 #[derive(Clone)]
 pub struct McpState {
-    pub(crate) database: Arc<dyn Database>,
+    pub(crate) database: Arc<dyn DatabasePool>,
 }
 
 impl McpState {
-    pub fn new(database: Arc<dyn Database>) -> Self {
+    pub fn new(database: Arc<dyn DatabasePool>) -> Self {
         Self { database }
     }
 }

@@ -134,7 +134,7 @@ pub fn generate(model: &ModelInfo) -> (TokenStream, TokenStream) {
         impl #patch_ident {
             #(#setters)*
 
-            pub(crate) async fn execute(self, db: &impl crate::crud::CrudExecutor) -> Result<#struct_ident, crate::crud::CrudError> {
+            pub(crate) async fn execute(self, db: &impl crate::crud::CrudWriteExecutor) -> Result<#struct_ident, crate::crud::CrudError> {
                 let mut set_clauses: Vec<String> = Vec::new();
                 let mut args: Vec<crate::crud::CrudValue> = Vec::new();
                 let mut idx: u32 = 1;
@@ -156,7 +156,7 @@ pub fn generate(model: &ModelInfo) -> (TokenStream, TokenStream) {
                 );
                 args.push(crate::crud::CrudValue::Uuid(self.id));
 
-                db.crud_fetch_one::<#struct_ident>(&query, args).await
+                db.crud_write_one::<#struct_ident>(&query, args).await
             }
         }
     };

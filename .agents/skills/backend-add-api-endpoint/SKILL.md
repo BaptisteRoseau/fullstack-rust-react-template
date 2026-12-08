@@ -102,15 +102,17 @@ The template shows a read and a write handler. Keep to its shape:
   [backend/api/README.md](../../../backend/api/README.md#rules).
 - Let `?` convert a `AppCoreError`: a refusal is `AppCoreError::NotFound`, which answers 404. Do not
   `map_err` it into another variant.
-- Never wrap a service in a lock. Services are `Arc<dyn Trait>` with `&self` methods: pass the
-  `Arc` from the state to `app_core` as `&db`.
+- Never wrap a service in a lock, and never open a transaction in a handler. Services are
+  `Arc<dyn Trait>` with `&self` methods: pass the `Arc` from the state to `app_core` as `&db`,
+  which opens and ends the transaction. See the rules in
+  [database/README.md](../../../backend/database/README.md#rules).
 - Map domain errors onto `ApiError` variants. Never leak an internal error to the caller.
 - Document every response status you can return, including the failures.
 - Always annotate with `#[axum_macros::debug_handler(state = AppState)]`.
 - Always annotate with `#[utoipa::path(...)]` — this generates the OpenAPI spec.
 - Write a doc comment above the handler; consider it as the user-facing documentation so be concise but exhaustive.
 - Return `Result<Json<ResponseType>, ApiError>` for standard JSON, or `Result<(StatusCode, Json<ResponseType>), ApiError>` when the status code varies (e.g. 201 Created).
-- Use `State(db): State<Arc<dyn database::Database>>` to access the database.
+- Use `State(db): State<Arc<dyn database::DatabasePool>>` to access the database.
 - Map domain errors to `ApiError` variants — do not expose internal error details.
 - Call `app_core::*` for all business logic. The handler itself should contain no domain logic.
 
@@ -145,7 +147,7 @@ use crate::{
 )]
 pub(crate) async fn get_widget(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<GetWidgetResponse>, ApiError> {
     let widget = app_core::widget::get_widget(&db, user.caller(), id).await?;
@@ -165,7 +167,7 @@ pub(crate) async fn get_widget(
 )]
 pub(crate) async fn create_widget(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
     Json(body): Json<PostWidgetRequest>,
 ) -> Result<(StatusCode, Json<GetWidgetResponse>), ApiError> {
     let widget = app_core::widget::create_widget(&db, user.caller(), body.name)

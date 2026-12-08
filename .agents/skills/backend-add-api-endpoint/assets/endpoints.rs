@@ -33,7 +33,7 @@ use crate::{
 )]
 pub(crate) async fn get_widget(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<GetWidgetResponse>, ApiError> {
     // `app_core` runs the access check. It answers `NotFound` on
@@ -56,7 +56,7 @@ pub(crate) async fn get_widget(
 )]
 pub(crate) async fn create_widget(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
     Json(body): Json<PostWidgetRequest>,
 ) -> Result<(StatusCode, Json<GetWidgetResponse>), ApiError> {
     let widget = app_core::widget::create_widget(&db, user.caller(), body.name)

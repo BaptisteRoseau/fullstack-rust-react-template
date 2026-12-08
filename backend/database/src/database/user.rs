@@ -4,15 +4,21 @@ use crate::error::DatabaseError;
 use async_trait::async_trait;
 use uuid::Uuid;
 
-/// Defines the Database trait interface.
+/// The user queries that never write.
 #[async_trait]
-pub trait DatabaseUser: Send + Sync {
+pub trait DatabaseUserRead: Send + Sync {
+    async fn read_user(&self, uuid: Uuid) -> Result<User, Box<DatabaseError>>;
+}
+
+/// The user queries that write.
+#[async_trait]
+pub trait DatabaseUserWrite: Send + Sync {
     async fn create_user(&self, patch: UserPatch) -> Result<User, Box<DatabaseError>>;
 
     /// Applies the fields the patch sets. Answers [`DatabaseError::NotFound`]
     /// when no row carries the patch's id.
     async fn update_user(&self, patch: UserPatch) -> Result<User, Box<DatabaseError>>;
-    async fn read_user(&self, uuid: Uuid) -> Result<User, Box<DatabaseError>>;
+
     async fn delete_user(&self, uuid: Uuid) -> Result<bool, Box<DatabaseError>>;
 
     /// Creates the row on first login from the identity provider's claims.

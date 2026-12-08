@@ -36,7 +36,7 @@ fn parse_permissions(raw: &[String]) -> Vec<rbac::Permissions> {
 )]
 pub(crate) async fn create_api_key(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
     Json(body): Json<CreateApiKeyRequest>,
 ) -> Result<(StatusCode, Json<CreateApiKeyResponse>), ApiError> {
     let permissions = parse_permissions(&body.permissions);
@@ -63,7 +63,7 @@ pub(crate) async fn create_api_key(
 )]
 pub(crate) async fn list_api_keys(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
 ) -> Result<Json<Vec<ApiKeyMetadata>>, ApiError> {
     let api_keys = app_core::api_key::list_api_keys(&db, user.caller()).await?;
 
@@ -86,7 +86,7 @@ pub(crate) async fn list_api_keys(
 )]
 pub(crate) async fn get_api_key(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ApiKeyMetadata>, ApiError> {
     let api_key = app_core::api_key::get_api_key(&db, user.caller(), id).await?;
@@ -108,7 +108,7 @@ pub(crate) async fn get_api_key(
 )]
 pub(crate) async fn delete_api_key(
     user: UserToken,
-    State(db): State<Arc<dyn database::Database>>,
+    State(db): State<Arc<dyn database::DatabasePool>>,
     State(authenticator): State<Arc<dyn Authenticator>>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
