@@ -63,7 +63,7 @@ pages/ → components/ → design-system/ → hooks/ · utils/ · types/ · css/
 - `design-system/` may import `utils/`, `types/`, `css/`, `hooks/`, Radix. It may **never** import
   `api/`, `contexts/`, `components/`, `pages/` or `layouts/`. A primitive takes data as props.
 - `components/` may import `design-system/`, `api/domains/<domain>/`, `api/hooks/`, `contexts/`,
-  `hooks/`, and `router/constants.ts` for `PATHS`, never the routes. Domain awareness is exactly
+  `hooks/`, and `router/constants` for `PATHS`, never the routes. Domain awareness is exactly
   what distinguishes it from the design system.
 - `pages/` may import everything. Routing concerns appear only here and in `router/`.
 - `api/` imports nothing from the UI layers, and layers internally too: only `api/client.ts`,

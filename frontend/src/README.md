@@ -30,7 +30,7 @@ src/
 | --- | --- |
 | `api/` | nothing from the UI layers |
 | `design-system/` | `utils/`, `types/`, `css/`, `hooks/`, Radix |
-| `components/` | `design-system/`, `api/domains/<domain>/`, `api/hooks/`, `hooks/`, `stores/`, `contexts/`, `constants/`, `i18n/`, `img/`, `types/`, `utils/`, and `router/constants.ts` only |
+| `components/` | `design-system/`, `api/domains/<domain>/`, `api/hooks/`, `hooks/`, `stores/`, `contexts/`, `constants/`, `i18n/`, `img/`, `types/`, `utils/`, `router/constants` |
 | `layouts/` | `components/`, `design-system/` |
 | `pages/` | everything, but never another page |
 | `router/` | `pages/`, `layouts/`, `components/` |
@@ -42,11 +42,15 @@ src/
 ESLint enforces this table with `import/no-restricted-paths` in
 [eslint.config.cjs](../eslint.config.cjs): each row denies every other `src/` folder, and imports
 are resolved to files, so a relative path is caught like an `@/` one. Test files and stories are
-exempt. Two exceptions are written in the config by name:
+exempt. A row entry naming a file, such as `router/constants`, allows that file only: a component
+imports `PATHS`, never the routes.
 
-- `components/` may import `router/constants.ts` (`PATHS`), never the routes.
+Two exceptions are written in the config by name:
+
 - `main.tsx` may import `test-utils/enableMocking.ts`, which is dropped from production builds.
   Any other production file importing `test-utils/` fails.
+- `api/errors.ts` may import `@lingui/*` for `useApiErrorMessage`. Whether that hook stays in
+  `api/` is not decided yet; no other `api/` file may import Lingui.
 
 Scoped React context state, when a subtree needs it, lives in `contexts/<name>/` — created on
 first use, so the folder does not exist yet.

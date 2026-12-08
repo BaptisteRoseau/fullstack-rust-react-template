@@ -29,8 +29,9 @@ ESLint enforces these layers, on relative imports as well as `@/` ones:
 - `hooks/` imports a domain only through its `index.ts`, and never `generated/`, `client.ts` or
   `errors.ts`.
 - A domain never imports another domain.
-- `api/` imports no UI folder, and no `@lingui/*` package except in `errors.ts`, whose
-  `useApiErrorMessage` translates error codes.
+- `api/` imports no UI folder, and no `@lingui/*` package. `errors.ts` is a temporary
+  exception: its `useApiErrorMessage` translates error codes, and whether it stays in `api/` is
+  not decided yet.
 
 A domain's `index.ts` never exports `converters.ts` — nothing outside the domain folder may see a
 converter directly.

@@ -79,8 +79,9 @@ const foldersExcept = (...excluded) =>
     )
 
 // The rows of the folder table in src/README.md. A row lists what the folder
-// may import; every other src/ folder is denied. `pages/`, `api/` and
-// `test-utils/` have zones of their own below.
+// may import; every other src/ folder is denied. An entry naming a file inside
+// a folder, such as `router/constants`, allows that file only. `pages/`, `api/`
+// and `test-utils/` have zones of their own below.
 const LAYER_TABLE = {
     'design-system': ['utils', 'types', 'css', 'hooks', 'img'],
     components: [
@@ -94,6 +95,7 @@ const LAYER_TABLE = {
         'img',
         'types',
         'utils',
+        'router/constants',
     ],
     layouts: ['components', 'design-system'],
     router: ['pages', 'layouts', 'components'],
@@ -102,16 +104,26 @@ const LAYER_TABLE = {
     stores: ['constants', 'i18n'],
 }
 
-const layerTableZones = Object.entries(LAYER_TABLE).map(
-    ([folder, allowed]) => ({
-        target: src(folder),
-        from: foldersExcept(
-            folder,
-            ...allowed,
-            ...(folder === 'components' ? ['router'] : []),
-        ),
-        message: `src/${folder} may only import ${allowed.join(', ')}. See src/README.md.`,
-    }),
+const allowedFolders = (allowed) => allowed.map((entry) => entry.split('/')[0])
+const allowedFiles = (allowed) => allowed.filter((entry) => entry.includes('/'))
+
+const layerTableZones = Object.entries(LAYER_TABLE).flatMap(
+    ([folder, allowed]) => [
+        {
+            target: src(folder),
+            from: foldersExcept(folder, ...allowedFolders(allowed)),
+            message: `src/${folder} may only import ${allowed.join(', ')}. See src/README.md.`,
+        },
+        ...allowedFiles(allowed).map((entry) => {
+            const [parent, ...rest] = entry.split('/')
+            return {
+                target: src(folder),
+                from: src(parent),
+                except: [`./${rest.join('/')}.ts`],
+                message: `src/${folder} may import ${entry} only, nothing else from src/${parent}. See src/README.md.`,
+            }
+        }),
+    ],
 )
 
 const UI_FOLDERS = [
@@ -131,13 +143,6 @@ const UI_FOLDERS = [
 
 const RESTRICTED_PATH_ZONES = [
     ...layerTableZones,
-    {
-        target: src('components'),
-        from: src('router'),
-        except: ['./constants.ts'],
-        message:
-            'Components may import PATHS from @/router/constants only, never the routes.',
-    },
     {
         target: src('components'),
         from: src('api'),
@@ -401,7 +406,7 @@ module.exports = [
                         {
                             group: ['@lingui/*'],
                             message:
-                                'src/api holds no UI text. Only useApiErrorMessage in api/errors.ts translates.',
+                                'src/api holds no UI text. api/errors.ts is the one exception, pending a decision on where useApiErrorMessage lives.',
                         },
                     ],
                 },

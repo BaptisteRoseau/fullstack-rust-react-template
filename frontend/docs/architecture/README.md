@@ -155,7 +155,7 @@ it checks.
   import `api/`, `contexts/`, or anything from `components/` or `pages/`. If a primitive needs data,
   it takes it as a prop.
 - **`components/`** may import `design-system/`, `api/domains/<domain>/`, `api/hooks/`, `contexts/`,
-  `hooks/`. Domain awareness is exactly what distinguishes it from the design system.
+  `hooks/`, and `router/constants` for `PATHS` (never the routes). Domain awareness is exactly what distinguishes it from the design system.
 - **`pages/`** may import everything. Pages are the only place routing concerns appear.
 - **`api/`** imports nothing from the UI layers.
 - **Page-to-page imports are forbidden.** Shared UI moves up into `components/`.
