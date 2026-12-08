@@ -66,9 +66,9 @@ pages/ → components/ → design-system/ → hooks/ · utils/ · types/ · css/
   `hooks/`, and `router/constants` for `PATHS`, never the routes. Domain awareness is exactly
   what distinguishes it from the design system.
 - `pages/` may import everything. Routing concerns appear only here and in `router/`.
-- `api/` imports nothing from the UI layers, and layers internally too: only `api/client.ts`,
-  `api/errors.ts` and a domain's `converters.ts` and `<domain>.ts` may import `api/generated/`, a
-  domain never imports another one, and a domain is reachable only through its barrel.
+- `api/` imports nothing from the UI layers, and layers internally too: only
+  `api/domains/<domain>/converters.ts` and `api/client.ts` may import `api/generated/`, a domain
+  never imports another one, and a domain is reachable only through its barrel.
 - **No page imports another page.** A page folder is private; its `index.ts` is its only surface.
   Shared UI moves up into `components/`.
 

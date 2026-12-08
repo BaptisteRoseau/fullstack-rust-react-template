@@ -22,11 +22,11 @@ The converter between them is the only place those two facts meet.
 ```txt
 src/api/
 ├── generated/                  # OUTPUT of the codegen. Committed, never edited
-├── client.ts                   # configures the generated client + apiCall()
+├── client.ts                   # configures the generated client, re-exports it as `sdk`, apiCall()
 ├── errors.ts                   # ApiError, narrowing helpers, translated messages
 ├── domains/
 │   └── <domain>/
-│       ├── <domain>.ts         # the fetchers — the only file calling generated/
+│       ├── <domain>.ts         # the fetchers — call `sdk` from client.ts
 │       ├── <domain>.test.ts    # MSW-backed: fetcher + converter together
 │       ├── types.ts            # hand-written domain types
 │       ├── converters.ts       # fromApi* / toApi* — the only file importing generated types
@@ -90,7 +90,8 @@ Naming:
 
 ## The transport (`api/client.ts`)
 
-Configures the generated client once, at module load, and exposes one unwrapper.
+Configures the generated client once, at module load, re-exports the SDK operations as `sdk`, and
+exposes one unwrapper. With the converters, it is the only file importing `api/generated/`.
 
 ```ts
 client.setConfig({
@@ -109,7 +110,7 @@ upgrade and can be tested on its own.
 ```ts
 export async function fetchApiKey(apiKeyId: string): Promise<ApiKey> {
     return fromApiKeyMetadata(
-        await apiCall(() => getApiKey({ path: { id: apiKeyId } })),
+        await apiCall(() => sdk.getApiKey({ path: { id: apiKeyId } })),
     )
 }
 ```
@@ -125,12 +126,13 @@ as a result with no `response`.
 `ApiError` carries `status`, the raw `body`, and an `id`:
 
 ```ts
-type AnyApiErrorId = ApiErrorId | 'NETWORK' | 'PARSE'
+type AnyApiErrorId = ServerApiErrorId | 'NETWORK' | 'PARSE'
 ```
 
-`ApiErrorId` comes from the generated schema; `NETWORK` and `PARSE` cover what the backend cannot
-report. The body is parsed with Zod, so a response outside the error contract becomes `PARSE` rather
-than a guess.
+`ServerApiErrorId` lists the causes the backend reports; `NETWORK` and `PARSE` cover what it cannot
+report. `errors.ts` names no wire type: `toApiError`, in `client.ts`, parses the body with Zod
+against the generated `ApiErrorResponse`, so a response outside the error contract becomes `PARSE`
+rather than a guess, and a cause the backend drops stops compiling.
 
 Branch on the cause, never on the status code — a 401 is both "not signed in" and "session expired":
 
@@ -264,8 +266,7 @@ Return SWR's result object untouched. Do not destructure and rewrap.
 - `src/design-system/**` may not touch `@/api/*` at all;
 - inside `src/api/`, `import/no-restricted-paths` resolves each import to its file: hooks reach a
   domain only through its barrel, a domain never imports another one, `generated/` is imported
-  only by `client.ts`, `errors.ts`, `<domain>.ts` and `converters.ts`, and no UI folder is
-  reachable. Relative imports are checked like `@/` ones.
+  only by `client.ts` and `converters.ts`, and no UI folder is reachable. Relative imports are checked like `@/` ones.
 
 ---
 

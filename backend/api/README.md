@@ -4,8 +4,7 @@ The HTTP layer. Turns [app_core](../app_core) and the service crates into an Axu
 routing, request/response models, extractors, middlewares and the OpenAPI document.
 
 See [backend/README.md](../README.md) for the layer rule: `api` may use `app_core` and
-`database`, and both remain hidden behind `AppState` (see below) rather than imported
-directly by handlers.
+`database`.
 
 ## Public surface
 

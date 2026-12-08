@@ -146,8 +146,8 @@ Dependencies flow **downwards only**. A module may import from any layer below i
 ```
 
 Inside `src/api/` the same rule applies downwards: `hooks/` binds SWR to a domain's fetchers, a
-domain converts wire types to its own, and only `api/client.ts`, `api/errors.ts` and a domain's
-`converters.ts` and `<domain>.ts` may import `api/generated/`. ESLint enforces both boundaries, on
+domain converts wire types to its own, and only `api/domains/<domain>/converters.ts` and
+`api/client.ts` may import anything from `api/generated/` (tests and `test-utils/` aside). ESLint enforces both boundaries, on
 relative imports as well as `@/` ones; see [src/README.md](../../src/README.md) for the folder table
 it checks.
 

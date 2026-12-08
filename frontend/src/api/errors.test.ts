@@ -2,11 +2,11 @@ import { renderHook } from '@testing-library/react'
 
 import { I18nWrapper } from '@/test-utils/wrappers'
 
+import { toApiError } from './client'
 import {
     ApiError,
     isApiError,
     matchApiError,
-    toApiError,
     toNetworkError,
     useApiErrorMessage,
 } from './errors'

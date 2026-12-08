@@ -183,13 +183,12 @@ const RESTRICTED_PATH_ZONES = [
             ...foldersExcept('api', 'test-utils'),
             ...ROOT_FILES,
             src('api/hooks'),
-            ...DOMAINS.map((domain) =>
-                src('api/domains', domain, `!(converters|${domain}).ts`),
-            ),
+            src('api/!(client).ts'),
+            src('api/domains/*/!(converters).ts'),
         ],
         from: src('api/generated'),
         message:
-            "Only api/client.ts, api/errors.ts and a domain's <domain>.ts and converters.ts may import api/generated.",
+            "Only api/client.ts and a domain's converters.ts may import api/generated. Call the SDK through `sdk` from @/api/client.",
     },
     ...DOMAINS.map((domain) => ({
         target: src('api/domains', domain),

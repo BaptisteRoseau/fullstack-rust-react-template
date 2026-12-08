@@ -11,7 +11,7 @@ Skill(frontend-architecture) for the full layering rules.
 ```txt
 api/hooks/useApiXxx/     SWR bindings. The only api entry point components use
 api/domains/<domain>/    domain types, converters, fetchers, cache keys
-api/client.ts errors.ts  transport, apiCall(), ApiError
+api/client.ts errors.ts  transport, sdk, apiCall(), ApiError
 api/generated/           SDK built from the backend's OpenAPI document. Never edited
 ```
 
@@ -21,7 +21,7 @@ those meet.
 
 ## 1. Make sure the operation exists
 
-Every fetcher calls a function from `@/api/generated`. If the endpoint is new, generate the SDK
+Every fetcher calls an SDK operation through `sdk` from `@/api/client`. If the endpoint is new, generate the SDK
 first — Skill(frontend-api-sdk). Then read `src/api/generated/types.gen.ts` for the exact wire
 shape. If the operation is still missing, the backend does not have it: add it with the
 `backend-add-api-endpoint` skill. Never invent it in the frontend and let MSW hide the gap.
@@ -63,11 +63,13 @@ unknown-value case.
 ## 5. Write the fetchers
 
 Verb-first and `Promise`-returning. Reads are `fetch*`; mutations take the domain verb. Everything
-goes through `apiCall`, and the generated function is imported under an alias so the layer boundary
-stays visible:
+goes through `apiCall`, and the SDK operation is called through the `sdk` namespace, so a fetcher
+never imports `@/api/generated` (only `client.ts` and `converters.ts` may — ESLint enforces it):
 
 ```ts
-import { createApiKey as createApiKeyRequest, getApiKey } from '@/api/generated'
+import { apiCall, sdk } from '@/api/client'
+
+await apiCall(() => sdk.getApiKey({ path: { id: apiKeyId } }))
 ```
 
 See [src/api/domains/apiKeys/apiKeys.ts](../../../frontend/src/api/domains/apiKeys/apiKeys.ts).
@@ -114,7 +116,8 @@ Skill(frontend-mocks). Then, from `frontend/`, run the checklist below.
 ## Never
 
 - Hand-write a path, or call `fetch` outside `api/client.ts`.
-- Import `@/api/generated` outside `src/api/**` (or `src/test-utils/**`).
+- Import `@/api/generated` anywhere but `api/client.ts` and a domain's `converters.ts` (tests and
+  `src/test-utils/**` aside).
 - Import past a domain barrel: `@/api/domains/apiKeys/converters` is out of bounds.
 - Export converters from a domain's `index.ts`.
 - Alias or re-export a generated type as a domain type.

@@ -1,14 +1,51 @@
-import type { LoginData, RefreshData, RegisterData } from '@/api/generated'
+import * as z from 'zod'
+
+import type {
+    ApiErrorResponse,
+    LoginData,
+    RefreshData,
+    RegisterData,
+} from '@/api/generated'
 import { client } from '@/api/generated/client.gen'
 import { env } from '@/config/env'
 
-import { toApiError, toNetworkError } from './errors'
+import { API_ERROR_IDS, ApiError, toNetworkError } from './errors'
+
+/**
+ * The operations of the generated SDK. Fetchers call them through `apiCall`;
+ * `client.ts` and the converters are the only files importing `api/generated`.
+ */
+export * as sdk from '@/api/generated/sdk.gen'
 
 const API_BASE_URL = `${env.API_URL}/api`
 const REFRESH_URL = client.buildUrl<RefreshData>({
     baseUrl: API_BASE_URL,
     url: '/auth/refresh',
 })
+
+const apiErrorResponseSchema = z.object({
+    error: z.string(),
+    id: z.enum(API_ERROR_IDS),
+}) satisfies z.ZodType<ApiErrorResponse>
+
+/**
+ * Builds an [`ApiError`] from a failed response body. A body the backend's
+ * error contract does not describe yields `PARSE` rather than a guess.
+ */
+export function toApiError(body: unknown, response?: Response): ApiError {
+    const status = response?.status ?? 0
+    const parsed = apiErrorResponseSchema.safeParse(body)
+
+    if (!parsed.success) {
+        return new ApiError(
+            `The request failed with status ${status}`,
+            status,
+            'PARSE',
+            body,
+        )
+    }
+    return new ApiError(parsed.data.error, status, parsed.data.id, body)
+}
 
 let refreshPromise: Promise<boolean> | null = null
 

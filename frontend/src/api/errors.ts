@@ -1,21 +1,11 @@
 import { useLingui } from '@lingui/react/macro'
 import { useCallback, useMemo } from 'react'
-import * as z from 'zod'
-
-import type { ApiErrorId, ApiErrorResponse } from '@/api/generated'
 
 /**
- * Failure causes the backend cannot report, because the request never produced
- * a documented response: `NETWORK` when `fetch` itself rejected, `PARSE` when
- * the body did not match [`ApiErrorResponse`].
+ * The failure causes the backend reports. `client.ts` checks this list against
+ * the generated `ApiErrorId`, so a cause the backend drops stops compiling.
  */
-export const LOCAL_API_ERROR_IDS = ['NETWORK', 'PARSE'] as const
-
-export type LocalApiErrorId = (typeof LOCAL_API_ERROR_IDS)[number]
-
-export type AnyApiErrorId = ApiErrorId | LocalApiErrorId
-
-const API_ERROR_IDS = [
+export const API_ERROR_IDS = [
     'UNEXPECTED',
     'UNAUTHORIZED',
     'FORBIDDEN',
@@ -23,12 +13,20 @@ const API_ERROR_IDS = [
     'NOT_FOUND',
     'TOO_MANY_REQUESTS',
     'HEADER_INVALID_ASCII_CHARACTERS',
-] as const satisfies readonly ApiErrorId[]
+] as const
 
-const apiErrorResponseSchema = z.object({
-    error: z.string(),
-    id: z.enum(API_ERROR_IDS),
-}) satisfies z.ZodType<ApiErrorResponse>
+export type ServerApiErrorId = (typeof API_ERROR_IDS)[number]
+
+/**
+ * Failure causes the backend cannot report, because the request never produced
+ * a documented response: `NETWORK` when `fetch` itself rejected, `PARSE` when
+ * the body did not match the backend's error body.
+ */
+export const LOCAL_API_ERROR_IDS = ['NETWORK', 'PARSE'] as const
+
+export type LocalApiErrorId = (typeof LOCAL_API_ERROR_IDS)[number]
+
+export type AnyApiErrorId = ServerApiErrorId | LocalApiErrorId
 
 /** Every failure the API layer raises, whatever its cause. */
 export class ApiError extends Error {
@@ -45,25 +43,6 @@ export class ApiError extends Error {
 
 export function isApiError(error: unknown): error is ApiError {
     return error instanceof ApiError
-}
-
-/**
- * Builds an [`ApiError`] from a failed response body. A body the backend's
- * error contract does not describe yields `PARSE` rather than a guess.
- */
-export function toApiError(body: unknown, response?: Response): ApiError {
-    const status = response?.status ?? 0
-    const parsed = apiErrorResponseSchema.safeParse(body)
-
-    if (!parsed.success) {
-        return new ApiError(
-            `The request failed with status ${status}`,
-            status,
-            'PARSE',
-            body,
-        )
-    }
-    return new ApiError(parsed.data.error, status, parsed.data.id, body)
 }
 
 /** Builds an [`ApiError`] from a `fetch` rejection: offline, DNS, CORS. */

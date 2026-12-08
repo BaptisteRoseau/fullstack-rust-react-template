@@ -69,10 +69,10 @@ Changing the codegen configuration, or debugging the pipeline itself, is rare â€
 
 - Edit anything under `src/api/generated/`.
 - Commit `frontend/openapi.json`, or remove it from `.gitignore`.
-- Import `@/api/generated` outside `src/api/**` (or `src/test-utils/**`, whose MSW handlers must
-  type their responses with the wire shapes).
-- Tighten `operation_id` in the utoipa annotations to prettify generated names. Nothing outside
-  `src/api/domains/<domain>/` may import them, so `me()` and `ping()` are harmless.
+- Import `@/api/generated` anywhere but `api/client.ts` and a domain's `converters.ts` (or tests
+  and `src/test-utils/**`, whose MSW handlers must type their responses with the wire shapes).
+- Tighten `operation_id` in the utoipa annotations to prettify generated names. Only fetchers call
+  them, as `sdk.me()` or `sdk.ping()`, so the names are harmless.
 
 ## Checklist
 
